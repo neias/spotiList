@@ -192,6 +192,70 @@ test('Multi-user: first account adopts an existing single-user database', async 
   assert.equal((await second.call('GET', '/api/library')).json().tracks.length, 0);
 });
 
+test('Multi-user: signed-out visitors get the login page, never the app shell', async (t) => {
+  const dataDir = freshDir();
+  const app = createAppServer({ multiUser: true, dataDir });
+  t.after(() => {
+    app.server.emit('close');
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const c = createClient(app.requestHandler);
+  for (const path of ['/', '/index.html', '/some/spa/route']) {
+    const res = await c.call('GET', path);
+    assert.equal(res.status, 200);
+    assert.match(res.text, /id="authForm"/, path);
+    assert.doesNotMatch(res.text, /id="tab-studio"/, path);
+  }
+  await c.call('POST', '/api/account/register', { username: 'frank', password: 'longenough' });
+  const home = await c.call('GET', '/');
+  assert.match(home.text, /id="tab-studio"/);
+  assert.doesNotMatch(home.text, /id="authForm"/);
+});
+
+test('Feedback: users see only their own entries; admins see and update all', async (t) => {
+  const dataDir = freshDir();
+  const app = createAppServer({ multiUser: true, dataDir, adminUsernames: ['boss'] });
+  t.after(() => {
+    app.server.emit('close');
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const boss = createClient(app.requestHandler);
+  const user = createClient(app.requestHandler);
+  const other = createClient(app.requestHandler);
+  await boss.call('POST', '/api/account/register', { username: 'boss', password: 'longenough' });
+  await user.call('POST', '/api/account/register', { username: 'gina', password: 'longenough' });
+  await other.call('POST', '/api/account/register', { username: 'hank', password: 'longenough' });
+
+  assert.equal((await user.call('GET', '/api/account/me')).json().isAdmin, false);
+  assert.equal((await boss.call('GET', '/api/account/me')).json().isAdmin, true);
+
+  assert.equal((await user.call('POST', '/api/feedback', { kind: 'fikir', text: 'ok' })).json().code, 'TOO_SHORT');
+  assert.equal((await user.call('POST', '/api/feedback', { kind: 'spam', text: 'valid text' })).json().code, 'INVALID_KIND');
+  const created = await user.call('POST', '/api/feedback', { kind: 'oneri', text: 'Isınma süresi dakika olarak seçilsin' });
+  assert.equal(created.status, 201);
+  assert.equal(created.json().item.status, 'yeni');
+  await other.call('POST', '/api/feedback', { kind: 'hata', text: 'Önizleme bazen çalmıyor' });
+
+  const mine = (await user.call('GET', '/api/feedback')).json().items;
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].username, 'gina');
+
+  assert.equal((await user.call('GET', '/api/feedback/all')).status, 403);
+  assert.equal((await user.call('PATCH', `/api/feedback/${mine[0].id}`, { status: 'yapildi' })).status, 403);
+
+  const all = (await boss.call('GET', '/api/feedback/all')).json().items;
+  assert.equal(all.length, 2);
+  const upd = await boss.call('PATCH', `/api/feedback/${mine[0].id}`, { status: 'planlandi', adminNote: 'Sıradaki sürümde' });
+  assert.equal(upd.status, 200);
+  assert.equal(upd.json().item.status, 'planlandi');
+  assert.equal((await boss.call('PATCH', `/api/feedback/${mine[0].id}`, { status: 'bilinmiyor' })).status, 400);
+
+  const after = (await user.call('GET', '/api/feedback')).json().items[0];
+  assert.equal(after.status, 'planlandi');
+  assert.equal(after.adminNote, 'Sıradaki sürümde');
+  assert.ok(existsSync(join(dataDir, 'feedback.db')));
+});
+
 test('Single-user mode keeps the old behaviour (no login, account endpoints inert)', async (t) => {
   const dir = freshDir();
   writeFileSync(join(dir, '.keep'), '');
@@ -202,6 +266,11 @@ test('Single-user mode keeps the old behaviour (no login, account endpoints iner
   });
   const c = createClient(app.requestHandler);
   assert.equal((await c.call('GET', '/api/library')).status, 200);
-  assert.deepEqual((await c.call('GET', '/api/account/me')).json(), { multiUser: false, user: null, registration: 'closed' });
+  assert.deepEqual((await c.call('GET', '/api/account/me')).json(), {
+    multiUser: false,
+    user: null,
+    registration: 'closed',
+    isAdmin: true,
+  });
   assert.equal((await c.call('POST', '/api/account/register', { username: 'x', password: 'y' })).status, 404);
 });

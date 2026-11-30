@@ -7,6 +7,7 @@ const I18N = {
     tabAnalytics: 'Analiz & Harita',
     tabLibrary: 'Kütüphane',
     tabConnect: 'Spotify & Yükle',
+    tabFeedback: 'Öneriler',
     rule1Badge: '1. KURAL • EN ÖNEMLİ',
     tempoTitle: 'Tempo (BPM) Kontrolü',
     tempoCurveLabel: 'Tempo Eğrisi',
@@ -66,6 +67,7 @@ const I18N = {
     tabAnalytics: 'Analytics & Map',
     tabLibrary: 'Library',
     tabConnect: 'Spotify & Import',
+    tabFeedback: 'Feedback',
     rule1Badge: 'RULE #1 • PRIMARY',
     tempoTitle: 'Tempo (BPM) Control',
     tempoCurveLabel: 'Tempo Progression Curve',
@@ -211,7 +213,8 @@ async function api(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && data.code === 'AUTH_REQUIRED') {
-      showAuth('login');
+      // Session expired or logged out elsewhere: the server serves the login page at "/".
+      window.location.replace('/');
     }
     const err = new Error(data.error || `Request failed (${res.status})`);
     err.code = data.code;
@@ -221,28 +224,7 @@ async function api(path, options = {}) {
 }
 
 // --- Account (multi-user mode) ---
-const account = { multiUser: false, user: null, registration: 'open', mode: 'login', onReady: null };
-
-function setAuthMode(mode) {
-  account.mode = mode;
-  const isRegister = mode === 'register';
-  document.querySelectorAll('.auth-tab').forEach((b) => b.classList.toggle('active', b.dataset.authMode === mode));
-  $('authTitle').textContent = isRegister ? 'Hesap oluştur' : 'Giriş yap';
-  $('authSubmit').textContent = isRegister ? 'Kayıt ol' : 'Giriş yap';
-  $('authHint').classList.toggle('hidden', !isRegister);
-  $('authInviteField').classList.toggle('hidden', !(isRegister && account.registration === 'invite'));
-  $('authPassword').setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
-  $('authError').classList.add('hidden');
-}
-
-function showAuth(mode = 'login') {
-  if (!account.multiUser) return;
-  const registerTab = document.querySelector('.auth-tab[data-auth-mode="register"]');
-  registerTab.classList.toggle('hidden', account.registration === 'closed');
-  setAuthMode(account.registration === 'closed' ? 'login' : mode);
-  $('authOverlay').classList.remove('hidden');
-  setTimeout(() => $('authUsername').focus(), 0);
-}
+const account = { multiUser: false, user: null, isAdmin: false };
 
 function renderAccount() {
   const signedIn = account.multiUser && account.user;
@@ -252,54 +234,160 @@ function renderAccount() {
 }
 
 function bindAuthEvents() {
-  document.querySelectorAll('.auth-tab').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.authMode)));
-
-  $('authForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const isRegister = account.mode === 'register';
-    const submit = $('authSubmit');
-    submit.disabled = true;
-    $('authError').classList.add('hidden');
-    try {
-      const data = await api(isRegister ? '/api/account/register' : '/api/account/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          username: $('authUsername').value.trim(),
-          password: $('authPassword').value,
-          inviteCode: $('authInvite').value.trim(),
-        }),
-      });
-      account.user = data.user;
-      $('authPassword').value = '';
-      $('authOverlay').classList.add('hidden');
-      renderAccount();
-      const ready = account.onReady;
-      account.onReady = null;
-      if (ready) await ready();
-      else await Promise.all([refreshLibrary(), refreshSavedPlaylists(), refreshSpotifyStatus()]);
-      showToast(isRegister ? `Hoş geldin, @${data.user.username}!` : `Giriş yapıldı: @${data.user.username}`);
-    } catch (err) {
-      $('authError').textContent = err.message;
-      $('authError').classList.remove('hidden');
-    } finally {
-      submit.disabled = false;
-    }
-  });
-
   $('logoutBtn').addEventListener('click', async () => {
     await api('/api/account/logout', { method: 'POST' }).catch(() => {});
-    window.location.href = '/';
+    window.location.replace('/');
+  });
+
+  $('copyRedirectBtn').addEventListener('click', async () => {
+    const value = $('spotifyRedirectUri').value;
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast('Redirect URI kopyalandı.');
+    } catch {
+      $('spotifyRedirectUri').select();
+      showToast('Kopyalanamadı; seçili metni Ctrl+C ile kopyala.');
+    }
   });
 }
 
+// --- Öneriler ve fikirler ---
+const FEEDBACK_KIND_LABELS = { oneri: '💡 Öneri', fikir: '✨ Fikir', hata: '🐞 Hata' };
+const FEEDBACK_STATUS_LABELS = {
+  yeni: 'Yeni',
+  inceleniyor: 'İnceleniyor',
+  planlandi: 'Planlandı',
+  yapildi: 'Yapıldı',
+  reddedildi: 'Reddedildi',
+};
+const feedbackState = { view: 'mine', items: [] };
+
+function formatFeedbackDate(iso) {
+  try {
+    return new Date(iso).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch {
+    return iso;
+  }
+}
+
+function renderFeedbackList() {
+  const host = $('feedbackList');
+  const adminView = feedbackState.view === 'all';
+  $('feedbackListTitle').textContent = adminView ? 'Tüm öneriler' : 'Gönderdiklerin';
+  if (feedbackState.items.length === 0) {
+    host.innerHTML = `<div class="muted feedback-empty">${
+      adminView ? 'Henüz hiç kayıt yok.' : 'Henüz bir şey göndermedin. İlk önerin burada görünecek.'
+    }</div>`;
+    return;
+  }
+  host.innerHTML = feedbackState.items
+    .map((item) => {
+      const statusOptions = Object.entries(FEEDBACK_STATUS_LABELS)
+        .map(([v, l]) => `<option value="${v}" ${v === item.status ? 'selected' : ''}>${l}</option>`)
+        .join('');
+      return `
+        <article class="feedback-item" data-id="${item.id}">
+          <div class="feedback-item-head">
+            <span>${FEEDBACK_KIND_LABELS[item.kind] || escapeHtml(item.kind)}</span>
+            <span class="feedback-status" data-status="${escapeHtml(item.status)}">${FEEDBACK_STATUS_LABELS[item.status] || escapeHtml(item.status)}</span>
+            ${adminView ? `<span>@${escapeHtml(item.username)}</span>` : ''}
+            <span>${escapeHtml(formatFeedbackDate(item.createdAt))}</span>
+          </div>
+          <div class="feedback-item-text">${escapeHtml(item.text)}</div>
+          ${!adminView && item.adminNote ? `<div class="feedback-note">${escapeHtml(item.adminNote)}</div>` : ''}
+          ${
+            adminView
+              ? `<div class="feedback-admin">
+                   <select data-feedback-status aria-label="Durum">${statusOptions}</select>
+                   <input data-feedback-note type="text" maxlength="1000" placeholder="Kullanıcıya not (isteğe bağlı)" value="${escapeHtml(item.adminNote)}" />
+                   <button type="button" class="btn btn-secondary btn-sm" data-feedback-save>Kaydet</button>
+                 </div>`
+              : ''
+          }
+        </article>`;
+    })
+    .join('');
+}
+
+async function refreshFeedback() {
+  const path = feedbackState.view === 'all' ? '/api/feedback/all' : '/api/feedback';
+  const data = await api(path);
+  feedbackState.items = data.items || [];
+  renderFeedbackList();
+}
+
+function bindFeedbackEvents() {
+  $('feedbackAdminSwitch').classList.toggle('hidden', !account.isAdmin);
+
+  $('feedbackText').addEventListener('input', () => {
+    $('feedbackCount').textContent = String($('feedbackText').value.length);
+  });
+
+  $('feedbackForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('feedbackText').value.trim();
+    const kind = document.querySelector('input[name="feedbackKind"]:checked')?.value || 'oneri';
+    $('feedbackSubmit').disabled = true;
+    try {
+      await api('/api/feedback', { method: 'POST', body: JSON.stringify({ kind, text }) });
+      $('feedbackText').value = '';
+      $('feedbackCount').textContent = '0';
+      if (feedbackState.view !== 'mine') {
+        feedbackState.view = 'mine';
+        document.querySelectorAll('[data-feedback-view]').forEach((b) => b.classList.toggle('active', b.dataset.feedbackView === 'mine'));
+      }
+      await refreshFeedback();
+      showToast('Teşekkürler! Kaydedildi.');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      $('feedbackSubmit').disabled = false;
+    }
+  });
+
+  document.querySelectorAll('[data-feedback-view]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      feedbackState.view = b.dataset.feedbackView;
+      document.querySelectorAll('[data-feedback-view]').forEach((x) => x.classList.toggle('active', x === b));
+      await refreshFeedback().catch((err) => showToast(err.message));
+    })
+  );
+
+  $('feedbackList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-feedback-save]');
+    if (!btn) return;
+    const item = btn.closest('.feedback-item');
+    btn.disabled = true;
+    try {
+      await api(`/api/feedback/${item.dataset.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: item.querySelector('[data-feedback-status]').value,
+          adminNote: item.querySelector('[data-feedback-note]').value,
+        }),
+      });
+      await refreshFeedback();
+      showToast('Güncellendi.');
+    } catch (err) {
+      showToast(err.message);
+      btn.disabled = false;
+    }
+  });
+}
+
+/** Returns false when the page should go to the login screen instead. */
 async function loadAccount() {
   const res = await fetch('/api/account/me');
   const data = await res.json().catch(() => ({}));
   account.multiUser = Boolean(data.multiUser);
-  account.registration = data.registration || 'open';
   account.user = data.user || null;
+  account.isAdmin = Boolean(data.isAdmin);
+  if (account.multiUser && !account.user) {
+    window.location.replace('/');
+    return false;
+  }
   renderAccount();
-  return !account.multiUser || Boolean(account.user);
+  return true;
 }
 
 function formatDuration(ms) {
@@ -1687,24 +1775,19 @@ function bindEvents() {
 async function loadUserData() {
   // Scenarios are per user, so reload meta once we know who is signed in.
   state.meta = await api('/api/meta');
-  await Promise.all([refreshLibrary(), refreshSavedPlaylists(), refreshSpotifyStatus()]);
+  await Promise.all([refreshLibrary(), refreshSavedPlaylists(), refreshSpotifyStatus(), refreshFeedback()]);
   await runGenerate();
 }
 
 async function init() {
+  if (!(await loadAccount())) return;
   bindAuthEvents();
-  const signedIn = await loadAccount();
+  bindFeedbackEvents();
   state.meta = await api('/api/meta');
   bindEvents();
   applyTranslations();
   updatePriorityBar();
-
-  if (signedIn) {
-    await loadUserData();
-  } else {
-    account.onReady = loadUserData;
-    showAuth('login');
-  }
+  await loadUserData();
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('spotifyConnected')) {

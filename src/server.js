@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AuthError, SESSION_TTL_MS, createAuthStore } from './auth/authStore.js';
 import { getDemoLibrary } from './data/demoLibrary.js';
+import { FeedbackError, createFeedbackStore } from './feedback/feedbackStore.js';
 import { createDatabase } from './db/database.js';
 import { GENRE_CATEGORIES } from './domain/genres.js';
 import { MOOD_PROFILES } from './domain/moods.js';
@@ -138,11 +139,18 @@ export function createAppServer({
   multiUser = false,
   registration = 'open', // 'open' | 'invite' | 'closed'
   inviteCode = '',
+  adminUsernames = [],
   fetchImpl = fetch,
   seedDemoIfEmpty = false,
 } = {}) {
   const singleStore = multiUser ? null : createDatabase(dbPath);
   const auth = multiUser ? createAuthStore(join(dataDir, 'auth.db')) : null;
+  const feedback = createFeedbackStore(
+    multiUser ? join(dataDir, 'feedback.db') : dbPath === ':memory:' ? ':memory:' : join(dirname(dbPath), 'feedback.db')
+  );
+  const admins = new Set(adminUsernames.map((u) => String(u).trim().toLowerCase()).filter(Boolean));
+  // Single-user mode: the only (local) user manages their own feedback list.
+  const isAdmin = (user) => (multiUser ? Boolean(user && admins.has(user.username)) : true);
   const userStores = new Map();
   const pkceSessions = new Map();
   const authAttempts = new Map();
@@ -215,9 +223,9 @@ export function createAppServer({
 
   async function handleAccountRoutes(req, res, pathname, method) {
     if (pathname === '/api/account/me' && method === 'GET') {
-      if (!multiUser) return sendJson(res, 200, { multiUser: false, user: null, registration: 'closed' });
+      if (!multiUser) return sendJson(res, 200, { multiUser: false, user: null, registration: 'closed', isAdmin: true });
       const user = getSessionUser(req);
-      return sendJson(res, user ? 200 : 401, { multiUser: true, user, registration });
+      return sendJson(res, user ? 200 : 401, { multiUser: true, user, registration, isAdmin: isAdmin(user) });
     }
 
     if ((pathname === '/api/account/register' || pathname === '/api/account/login') && method === 'POST') {
@@ -309,6 +317,33 @@ export function createAppServer({
         store = getUserStore(user.id);
       }
       const getValidSpotifyToken = () => getValidSpotifyTokenFor(store);
+
+      // --- Öneriler ve fikirler (feedback) ---
+      if (pathname === '/api/feedback' && method === 'GET') {
+        const username = user?.username || 'local';
+        return sendJson(res, 200, { items: feedback.listForUser(username), isAdmin: isAdmin(user) });
+      }
+      if (pathname === '/api/feedback' && method === 'POST') {
+        const body = await readJsonBody(req);
+        const item = feedback.create({
+          userId: user?.id ?? null,
+          username: user?.username || 'local',
+          kind: body.kind,
+          text: body.text,
+        });
+        return sendJson(res, 201, { item });
+      }
+      if (pathname === '/api/feedback/all' && method === 'GET') {
+        if (!isAdmin(user)) return sendJson(res, 403, { error: 'Yetkin yok.', code: 'FORBIDDEN' });
+        return sendJson(res, 200, { items: feedback.listAll() });
+      }
+      const feedbackIdMatch = pathname.match(/^\/api\/feedback\/(\d+)$/);
+      if (feedbackIdMatch && method === 'PATCH') {
+        if (!isAdmin(user)) return sendJson(res, 403, { error: 'Yetkin yok.', code: 'FORBIDDEN' });
+        const body = await readJsonBody(req);
+        const item = feedback.update(feedbackIdMatch[1], { status: body.status, adminNote: body.adminNote });
+        return sendJson(res, 200, { item });
+      }
 
       // --- API Routes ---
       if (pathname === '/api/meta' && method === 'GET') {
@@ -693,7 +728,20 @@ export function createAppServer({
       }
 
       // --- Static Frontend ---
-      const safeRelPath = normalize(pathname === '/' ? '/index.html' : pathname).replace(/^(\.\.(\/|\\|$))+/, '');
+      // In multi-user mode the app shell is only sent to signed-in sessions;
+      // everyone else gets the standalone login page (nothing to unhide in DevTools).
+      const sendHtml = async (file) => {
+        const html = await readFile(join(PUBLIC_DIR, file));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(html);
+      };
+      const appShellFile = () => (multiUser && !getSessionUser(req) ? 'login.html' : 'index.html');
+
+      if (pathname === '/' || pathname === '/index.html') {
+        return sendHtml(appShellFile());
+      }
+
+      const safeRelPath = normalize(pathname).replace(/^(\.\.(\/|\\|$))+/, '');
       const fullPath = resolve(join(PUBLIC_DIR, safeRelPath));
       if (!fullPath.startsWith(PUBLIC_DIR)) {
         return sendJson(res, 403, { error: 'Forbidden' });
@@ -705,13 +753,11 @@ export function createAppServer({
         res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
         res.end(content);
       } catch {
-        // Fallback to index.html for SPA routes
-        const indexHtml = await readFile(join(PUBLIC_DIR, 'index.html'));
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(indexHtml);
+        // Fallback for SPA routes
+        return sendHtml(appShellFile());
       }
     } catch (err) {
-      if (err instanceof AuthError) {
+      if (err instanceof AuthError || err instanceof FeedbackError) {
         return sendJson(res, err.status, { error: err.message, code: err.code });
       }
       if (err instanceof SyntaxError) {
@@ -727,6 +773,7 @@ export function createAppServer({
     singleStore?.close();
     for (const s of userStores.values()) s.close();
     auth?.close();
+    feedback.close();
   });
 
   return { server, store: singleStore, auth, getUserStore, requestHandler };
@@ -747,6 +794,7 @@ if (isMainModule) {
     dbPath: process.env.DB_PATH || undefined,
     registration,
     inviteCode: String(process.env.INVITE_CODE || ''),
+    adminUsernames: String(process.env.ADMIN_USERNAMES || '').split(','),
   });
   server.listen(port, host, () => {
     console.log(

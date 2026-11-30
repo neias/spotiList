@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>SpotiList — Giriş</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="login-page">
+    <form id="authForm" class="card auth-card" autocomplete="on" novalidate>
+      <div class="auth-brand">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 16c3-7 6 7 9-4s6 5 9-3" />
+        </svg>
+        <span>SpotiList</span>
+      </div>
+      <h1 id="authTitle" class="auth-title">Giriş yap</h1>
+      <p class="muted auth-sub">Tempo öncelikli, ruh hâli uyumlu çalma listesi stüdyosu. Kütüphanen ve listelerin yalnız senin hesabında durur; başka kullanıcılar göremez.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-mode="login" role="tab">Giriş</button>
+        <button type="button" class="auth-tab" data-auth-mode="register" role="tab">Kayıt ol</button>
+      </div>
+
+      <label class="auth-field">
+        <span>Kullanıcı adı</span>
+        <input id="authUsername" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required />
+      </label>
+      <label class="auth-field">
+        <span>Şifre</span>
+        <input id="authPassword" type="password" name="password" autocomplete="current-password" maxlength="200" required />
+      </label>
+      <label class="auth-field hidden" id="authInviteField">
+        <span>Davet kodu</span>
+        <input id="authInvite" type="text" name="invite" autocomplete="off" />
+      </label>
+
+      <p id="authHint" class="muted auth-hint hidden">Kullanıcı adı 3–32 karakter (harf, rakam, . _ -). Şifre en az 8 karakter.</p>
+      <p id="authError" class="auth-error hidden" role="alert"></p>
+
+      <button id="authSubmit" type="submit" class="btn btn-primary btn-full">Giriş yap</button>
+    </form>
+  </div>
+  <script src="/login.js"></script>
+</body>
+</html>

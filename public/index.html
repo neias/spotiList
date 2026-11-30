@@ -26,6 +26,7 @@
         <button class="nav-tab" data-tab="analytics" data-i18n="tabAnalytics">Analiz &amp; Harita</button>
         <button class="nav-tab" data-tab="library" data-i18n="tabLibrary">Kütüphane</button>
         <button class="nav-tab" data-tab="connect" data-i18n="tabConnect">Spotify &amp; Yükle</button>
+        <button class="nav-tab" data-tab="feedback" data-i18n="tabFeedback">Öneriler</button>
       </nav>
 
       <div class="topbar-meta">
@@ -38,42 +39,6 @@
 
     <div id="toast" class="toast hidden" role="status"></div>
 
-    <!-- Account (multi-user mode) -->
-    <div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-      <form id="authForm" class="card auth-card" autocomplete="on" novalidate>
-        <div class="auth-brand">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <path d="M3 16c3-7 6 7 9-4s6 5 9-3" />
-          </svg>
-          <span>SpotiList</span>
-        </div>
-        <h2 id="authTitle">Giriş yap</h2>
-        <p class="muted auth-sub">Kütüphanen ve listelerin yalnız senin hesabında durur; başka kullanıcılar göremez.</p>
-
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab active" data-auth-mode="login" role="tab">Giriş</button>
-          <button type="button" class="auth-tab" data-auth-mode="register" role="tab">Kayıt ol</button>
-        </div>
-
-        <label class="auth-field">
-          <span>Kullanıcı adı</span>
-          <input id="authUsername" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required />
-        </label>
-        <label class="auth-field">
-          <span>Şifre</span>
-          <input id="authPassword" type="password" name="password" autocomplete="current-password" maxlength="200" required />
-        </label>
-        <label class="auth-field hidden" id="authInviteField">
-          <span>Davet kodu</span>
-          <input id="authInvite" type="text" name="invite" autocomplete="off" />
-        </label>
-
-        <p id="authHint" class="muted auth-hint hidden">Kullanıcı adı 3–32 karakter (harf, rakam, . _ -). Şifre en az 8 karakter.</p>
-        <p id="authError" class="auth-error hidden" role="alert"></p>
-
-        <button id="authSubmit" type="submit" class="btn btn-primary btn-full">Giriş yap</button>
-      </form>
-    </div>
 
     <!-- TAB 1: STUDIO -->
     <main id="tab-studio" class="tab-panel active">
@@ -582,13 +547,29 @@
           <p class="muted" data-i18n="spotifyConnectDesc">
             Spotify Developer Dashboard'dan aldığınız Client ID ile doğrudan sevdiğiniz parçaları, kaydettiğiniz albümleri ve en çok dinlediğiniz şarkıları çekebilir; oluşturulan listeyi Spotify hesabınıza kaydedebilirsiniz.
           </p>
+          <details class="client-id-help" open>
+            <summary>Client ID'yi nereden alırım?</summary>
+            <ol>
+              <li>
+                <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>
+                adresine Spotify hesabınla gir ve <strong>Create app</strong>'e tıkla.
+              </li>
+              <li>Uygulama adı ve açıklama serbest. <strong>Redirect URIs</strong> alanına aşağıdaki <em>Redirect URI</em>'yi aynen yapıştır, <strong>Web API</strong>'yi işaretle ve kaydet.</li>
+              <li>Uygulamanın <strong>Settings</strong> sayfasındaki <strong>Client ID</strong>'yi kopyala, aşağıya yapıştır ve <em>Client ID Kaydet</em>'e bas.</li>
+              <li>Uygulama geliştirme modundayken yalnız <strong>User Management</strong>'a eklenen Spotify hesapları bağlanabilir (en çok 25). Kendi Spotify e-postanı oraya ekle.</li>
+            </ol>
+            <p class="muted">Client ID gizli bir anahtar değildir; şifre ya da Client Secret istemiyoruz.</p>
+          </details>
           <div class="field">
             <label for="spotifyClientId">Spotify Client ID</label>
-            <input id="spotifyClientId" type="text" placeholder="Örn: a1b2c3d4e5f6..." />
+            <input id="spotifyClientId" type="text" placeholder="Örn: a1b2c3d4e5f6..." autocomplete="off" spellcheck="false" />
           </div>
           <div class="field">
             <label for="spotifyRedirectUri">Redirect URI (Spotify Dashboard'a ekleyin)</label>
-            <input id="spotifyRedirectUri" type="text" readonly />
+            <div class="copy-row">
+              <input id="spotifyRedirectUri" type="text" readonly />
+              <button id="copyRedirectBtn" class="btn btn-ghost btn-sm" type="button">Kopyala</button>
+            </div>
           </div>
           <div class="btn-row">
             <button id="saveSpotifyConfigBtn" class="btn btn-secondary">Client ID Kaydet</button>
@@ -638,6 +619,43 @@
             <button id="loadDemoBtn" class="btn btn-secondary">Demo Kütüphaneyi Yükle (96 Parça)</button>
             <button id="clearLibraryBtn" class="btn btn-ghost">Kütüphaneyi Temizle</button>
           </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 5: ÖNERİLER VE FİKİRLER -->
+    <main id="tab-feedback" class="tab-panel">
+      <div class="feedback-grid">
+        <form id="feedbackForm" class="card" novalidate>
+          <h3>Öneriler ve fikirler</h3>
+          <p class="muted">Eksik gördüğün bir özellik, aklına gelen bir fikir ya da karşılaştığın bir hata — buraya yaz, kaydedelim. Gönderdiklerini ve durumlarını sağda görürsün.</p>
+          <div class="field">
+            <label for="feedbackKind">Tür</label>
+            <div id="feedbackKind" class="feedback-kinds" role="radiogroup" aria-label="Tür">
+              <label><input type="radio" name="feedbackKind" value="oneri" checked /> <span>💡 Öneri</span></label>
+              <label><input type="radio" name="feedbackKind" value="fikir" /> <span>✨ Fikir</span></label>
+              <label><input type="radio" name="feedbackKind" value="hata" /> <span>🐞 Hata</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label for="feedbackText">Mesajın</label>
+            <textarea id="feedbackText" rows="6" maxlength="2000" placeholder="Örn: Koşu listelerinde ısınma süresini dakika olarak seçebilmek istiyorum."></textarea>
+            <div class="feedback-count muted"><span id="feedbackCount">0</span> / 2000</div>
+          </div>
+          <div class="btn-row">
+            <button id="feedbackSubmit" type="submit" class="btn btn-primary">Gönder</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-head-inline feedback-list-head">
+            <h3 id="feedbackListTitle">Gönderdiklerin</h3>
+            <div id="feedbackAdminSwitch" class="feedback-switch hidden" role="tablist">
+              <button type="button" class="auth-tab active" data-feedback-view="mine">Benimkiler</button>
+              <button type="button" class="auth-tab" data-feedback-view="all">Tümü</button>
+            </div>
+          </div>
+          <div id="feedbackList" class="feedback-list"></div>
         </div>
       </div>
     </main>

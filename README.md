@@ -55,6 +55,10 @@ docker run -p 4173:4173 -v spotilist-data:/app/data \
   Spotify apps in Development Mode only accept users added in the Spotify dashboard.
 - Mount `/app/data` as a persistent volume.
 - Health check: `GET /api/health`. See `.env.example` for all variables.
+- Signed-out visitors only receive `login.html`; the app shell is served to signed-in sessions.
+- **Öneriler ve fikirler:** users submit suggestions / ideas / bug reports (stored in
+  `DATA_DIR/feedback.db`) and see their own entries with status. Usernames listed in
+  `ADMIN_USERNAMES` see all entries and can set status + a note back to the user.
 - `MULTI_USER=false` restores the original single-user mode (no login).
 
 ## Tests
