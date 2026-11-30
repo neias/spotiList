@@ -37,6 +37,21 @@ npm start
 2. Add Redirect URI: `http://127.0.0.1:4173/api/auth/spotify/callback`
 3. Open **Spotify & Yükle** in SpotiList, paste your **Client ID**, sign in, and click **Kütüphaneyi Senkronize Et**.
 
+## Deploy (Docker / Coolify)
+
+```bash
+docker build -t spotilist .
+docker run -p 4173:4173 -v spotilist-data:/app/data \
+  -e PUBLIC_URL=https://spotilist.example.com spotilist
+```
+
+- `PUBLIC_URL` builds the Spotify redirect URI behind a reverse proxy; add
+  `${PUBLIC_URL}/api/auth/spotify/callback` to the Spotify app's Redirect URIs.
+- Mount `/app/data` as a persistent volume (SQLite library + OAuth tokens).
+- SpotiList is **single-user** (one library, one Spotify token). Put it behind an
+  auth layer (e.g. Cloudflare Access) before exposing it publicly.
+- Health check: `GET /api/health`. See `.env.example` for all variables.
+
 ## Tests
 
 ```bash

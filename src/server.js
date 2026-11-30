@@ -45,6 +45,19 @@ function sendJson(res, statusCode, payload) {
   res.end(body);
 }
 
+/**
+ * Public origin used for the Spotify OAuth redirect URI.
+ * Behind a reverse proxy (Coolify/Traefik, Cloudflare) the request arrives as plain http,
+ * so PUBLIC_URL (e.g. https://spotilist.example.com) wins; X-Forwarded-* is the fallback.
+ */
+function getPublicOrigin(req) {
+  const fromEnv = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (fromEnv) return fromEnv;
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1:4173').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
 async function readRequestBody(req, maxBytes = 10 * 1024 * 1024) {
   return new Promise((resolveBody, rejectBody) => {
     const chunks = [];
@@ -350,7 +363,7 @@ export function createAppServer({
       if (pathname === '/api/auth/spotify/status' && method === 'GET') {
         const config = store.getSetting('spotifyConfig', {});
         const auth = store.getSetting('spotifyAuth', null);
-        const origin = `http://${req.headers.host || '127.0.0.1:4173'}`;
+        const origin = getPublicOrigin(req);
         return sendJson(res, 200, {
           configured: Boolean(config.clientId),
           clientId: config.clientId || '',
@@ -363,7 +376,7 @@ export function createAppServer({
       if (pathname === '/api/auth/spotify/config' && method === 'POST') {
         const body = await readJsonBody(req);
         const clientId = String(body.clientId || '').trim();
-        const origin = `http://${req.headers.host || '127.0.0.1:4173'}`;
+        const origin = getPublicOrigin(req);
         const redirectUri = String(body.redirectUri || `${origin}/api/auth/spotify/callback`).trim();
         if (!clientId) {
           return sendJson(res, 400, { error: 'Spotify Client ID is required.' });
@@ -523,8 +536,11 @@ export function createAppServer({
 const isMainModule = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMainModule) {
   const port = Number(process.env.PORT || 4173);
-  const { server } = createAppServer();
-  server.listen(port, '127.0.0.1', () => {
-    console.log(`SpotiList running at http://127.0.0.1:${port}`);
+  // Local default stays loopback-only; containers set HOST=0.0.0.0.
+  const host = process.env.HOST || '127.0.0.1';
+  const dbPath = process.env.DB_PATH || undefined;
+  const { server } = createAppServer({ dbPath });
+  server.listen(port, host, () => {
+    console.log(`SpotiList running at http://${host}:${port}`);
   });
 }
