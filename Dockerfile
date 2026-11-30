@@ -5,14 +5,15 @@ FROM node:24-alpine
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=4173 \
-    DB_PATH=/app/data/spotilist.db
+    MULTI_USER=true \
+    DATA_DIR=/app/data
 
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
 COPY public ./public
 
-# SQLite database (library + Spotify tokens) lives here — mount a persistent volume.
+# auth.db (accounts/sessions) + users/<id>.db (one library per user) — mount a persistent volume.
 RUN mkdir -p /app/data && chown -R node:node /app
 USER node
 VOLUME ["/app/data"]

@@ -1,8 +1,10 @@
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { AuthError, SESSION_TTL_MS, createAuthStore } from './auth/authStore.js';
 import { getDemoLibrary } from './data/demoLibrary.js';
 import { createDatabase } from './db/database.js';
 import { GENRE_CATEGORIES } from './domain/genres.js';
@@ -36,11 +38,13 @@ const MIME_TYPES = {
   '.png': 'image/png',
 };
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(body);
 }
@@ -82,30 +86,125 @@ async function readJsonBody(req) {
   return JSON.parse(raw);
 }
 
+const SESSION_COOKIE = 'sl_session';
+const AUTH_RATE_LIMIT = { windowMs: 15 * 60 * 1000, max: 20 };
+
+function parseCookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const idx = part.indexOf('=');
+    if (idx < 0) continue;
+    const key = part.slice(0, idx).trim();
+    if (key) out[key] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+function getClientIp(req) {
+  return String(
+    req.headers['cf-connecting-ip'] ||
+      String(req.headers['x-forwarded-for'] || '').split(',')[0] ||
+      req.socket?.remoteAddress ||
+      'unknown'
+  ).trim();
+}
+
+function isSecureRequest(req) {
+  const publicUrl = String(process.env.PUBLIC_URL || '');
+  if (publicUrl) return publicUrl.startsWith('https://');
+  return String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+}
+
+function sessionCookie(req, token, maxAgeSec) {
+  const parts = [
+    `${SESSION_COOKIE}=${token ? encodeURIComponent(token) : ''}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isSecureRequest(req)) parts.push('Secure');
+  return parts.join('; ');
+}
+
+/**
+ * multiUser=false: single shared SQLite file (local single-user mode, tests).
+ * multiUser=true : accounts in <dataDir>/auth.db, one SQLite file per user in
+ *                  <dataDir>/users/<id>.db — users can never see each other's data.
+ */
 export function createAppServer({
   dbPath = join(process.cwd(), 'data', 'spotilist.db'),
+  dataDir = join(process.cwd(), 'data'),
+  multiUser = false,
+  registration = 'open', // 'open' | 'invite' | 'closed'
+  inviteCode = '',
   fetchImpl = fetch,
   seedDemoIfEmpty = false,
 } = {}) {
-  const store = createDatabase(dbPath);
+  const singleStore = multiUser ? null : createDatabase(dbPath);
+  const auth = multiUser ? createAuthStore(join(dataDir, 'auth.db')) : null;
+  const userStores = new Map();
   const pkceSessions = new Map();
+  const authAttempts = new Map();
 
-  if (seedDemoIfEmpty && store.getAllTracks().length === 0) {
-    store.upsertLibrary(getDemoLibrary());
-    store.setSetting('libraryMode', 'demo');
+  if (singleStore && seedDemoIfEmpty && singleStore.getAllTracks().length === 0) {
+    singleStore.upsertLibrary(getDemoLibrary());
+    singleStore.setSetting('libraryMode', 'demo');
   }
 
-  async function getValidSpotifyToken() {
-    const auth = store.getSetting('spotifyAuth', null);
-    const config = store.getSetting('spotifyConfig', {});
-    if (!auth?.accessToken) return null;
-    if (Date.now() < (auth.expiresAt || 0) - 60_000) {
-      return auth.accessToken;
+  function getUserStore(userId) {
+    const id = Number(userId);
+    if (!userStores.has(id)) {
+      userStores.set(id, createDatabase(join(dataDir, 'users', `${id}.db`)));
     }
-    if (auth.refreshToken && config.clientId) {
+    return userStores.get(id);
+  }
+
+  /** First account on a fresh install adopts a pre-existing single-user database. */
+  function adoptLegacyDatabase(userId) {
+    const legacy = join(dataDir, 'spotilist.db');
+    if (!existsSync(legacy)) return false;
+    const target = join(dataDir, 'users', `${userId}.db`);
+    if (existsSync(target)) return false;
+    mkdirSync(join(dataDir, 'users'), { recursive: true });
+    for (const suffix of ['', '-wal', '-shm']) {
+      if (existsSync(legacy + suffix)) renameSync(legacy + suffix, target + suffix);
+    }
+    return true;
+  }
+
+  function checkAuthRateLimit(req) {
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const entry = authAttempts.get(ip);
+    if (!entry || now - entry.start > AUTH_RATE_LIMIT.windowMs) {
+      authAttempts.set(ip, { start: now, count: 1 });
+      return true;
+    }
+    entry.count += 1;
+    return entry.count <= AUTH_RATE_LIMIT.max;
+  }
+
+  function getSessionUser(req) {
+    if (!auth) return null;
+    return auth.getUserBySessionToken(parseCookies(req)[SESSION_COOKIE]);
+  }
+
+  function getSpotifyClientId(store) {
+    return store.getSetting('spotifyConfig', {}).clientId || String(process.env.SPOTIFY_CLIENT_ID || '').trim();
+  }
+
+  async function getValidSpotifyTokenFor(store) {
+    const spotifyAuth = store.getSetting('spotifyAuth', null);
+    const clientId = getSpotifyClientId(store);
+    if (!spotifyAuth?.accessToken) return null;
+    if (Date.now() < (spotifyAuth.expiresAt || 0) - 60_000) {
+      return spotifyAuth.accessToken;
+    }
+    if (spotifyAuth.refreshToken && clientId) {
       const refreshed = await refreshSpotifyToken({
-        clientId: config.clientId,
-        refreshToken: auth.refreshToken,
+        clientId,
+        refreshToken: spotifyAuth.refreshToken,
         fetchImpl,
       });
       store.setSetting('spotifyAuth', refreshed);
@@ -114,22 +213,104 @@ export function createAppServer({
     return null;
   }
 
+  async function handleAccountRoutes(req, res, pathname, method) {
+    if (pathname === '/api/account/me' && method === 'GET') {
+      if (!multiUser) return sendJson(res, 200, { multiUser: false, user: null, registration: 'closed' });
+      const user = getSessionUser(req);
+      return sendJson(res, user ? 200 : 401, { multiUser: true, user, registration });
+    }
+
+    if ((pathname === '/api/account/register' || pathname === '/api/account/login') && method === 'POST') {
+      if (!multiUser) return sendJson(res, 404, { error: 'Not available.' });
+      if (!checkAuthRateLimit(req)) {
+        return sendJson(res, 429, { error: 'Çok fazla deneme. Biraz sonra tekrar dene.', code: 'RATE_LIMITED' });
+      }
+      const body = await readJsonBody(req);
+      let user;
+      if (pathname === '/api/account/register') {
+        if (registration === 'closed') {
+          return sendJson(res, 403, { error: 'Yeni kayıt şu an kapalı.', code: 'REGISTRATION_CLOSED' });
+        }
+        if (registration === 'invite' && (!inviteCode || String(body.inviteCode || '') !== inviteCode)) {
+          return sendJson(res, 403, { error: 'Davet kodu geçersiz.', code: 'INVALID_INVITE' });
+        }
+        const isFirstUser = auth.countUsers() === 0;
+        user = auth.register(body.username, body.password);
+        if (isFirstUser) adoptLegacyDatabase(user.id);
+      } else {
+        user = auth.authenticate(body.username, body.password);
+      }
+      const session = auth.createSession(user.id);
+      return sendJson(res, pathname.endsWith('register') ? 201 : 200, { user }, {
+        'Set-Cookie': sessionCookie(req, session.token, Math.floor(SESSION_TTL_MS / 1000)),
+      });
+    }
+
+    if (pathname === '/api/account/logout' && method === 'POST') {
+      if (auth) auth.deleteSession(parseCookies(req)[SESSION_COOKIE]);
+      return sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
+    }
+
+    return false;
+  }
+
   const requestHandler = async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
     const pathname = url.pathname;
     const method = (req.method || 'GET').toUpperCase();
 
     try {
-      // --- API Routes ---
+      // --- Public routes ---
       if (pathname === '/api/health' && method === 'GET') {
-        const tracks = store.getAllTracks();
+        if (multiUser) return sendJson(res, 200, { ok: true });
+        const tracks = singleStore.getAllTracks();
         return sendJson(res, 200, {
           ok: true,
           tracksCount: tracks.length,
-          libraryMode: store.getSetting('libraryMode', 'demo'),
+          libraryMode: singleStore.getSetting('libraryMode', 'demo'),
         });
       }
 
+      // Cross-site write protection: browsers send Origin on POST/PATCH/DELETE.
+      if (multiUser && method !== 'GET' && method !== 'HEAD' && req.headers.origin) {
+        const expected = getPublicOrigin(req);
+        if (req.headers.origin !== expected) {
+          return sendJson(res, 403, { error: 'Origin not allowed.', code: 'BAD_ORIGIN' });
+        }
+      }
+
+      if (pathname.startsWith('/api/account/')) {
+        const handled = await handleAccountRoutes(req, res, pathname, method);
+        if (handled !== false) return handled;
+        return sendJson(res, 404, { error: 'Not found.' });
+      }
+
+      // --- Resolve the caller's private store ---
+      let store = singleStore;
+      let user = null;
+      if (multiUser && pathname.startsWith('/api/')) {
+        user = getSessionUser(req);
+        if (!user) {
+          if (pathname === '/api/meta' && method === 'GET') {
+            return sendJson(res, 200, {
+              moods: Object.values(MOOD_PROFILES),
+              tempoCurves: Object.values(TEMPO_CURVES),
+              genres: GENRE_CATEGORIES,
+              scenarios: SCENARIO_PRESETS,
+            });
+          }
+          if (pathname === '/api/auth/spotify/callback') {
+            res.writeHead(302, { Location: '/?spotifyError=login_required' });
+            res.end();
+            return;
+          }
+          return sendJson(res, 401, { error: 'Giriş yapmalısın.', code: 'AUTH_REQUIRED' });
+        }
+        store = getUserStore(user.id);
+      }
+      const getValidSpotifyToken = () => getValidSpotifyTokenFor(store);
+
+      // --- API Routes ---
       if (pathname === '/api/meta' && method === 'GET') {
         return sendJson(res, 200, {
           moods: Object.values(MOOD_PROFILES),
@@ -360,16 +541,18 @@ export function createAppServer({
       }
 
       // --- Spotify OAuth PKCE & Live Sync ---
+      const getRedirectUri = () =>
+        store.getSetting('spotifyConfig', {}).redirectUri || `${getPublicOrigin(req)}/api/auth/spotify/callback`;
+
       if (pathname === '/api/auth/spotify/status' && method === 'GET') {
-        const config = store.getSetting('spotifyConfig', {});
-        const auth = store.getSetting('spotifyAuth', null);
-        const origin = getPublicOrigin(req);
+        const spotifyAuth = store.getSetting('spotifyAuth', null);
+        const clientId = getSpotifyClientId(store);
         return sendJson(res, 200, {
-          configured: Boolean(config.clientId),
-          clientId: config.clientId || '',
-          redirectUri: config.redirectUri || `${origin}/api/auth/spotify/callback`,
-          connected: Boolean(auth?.accessToken),
-          expiresAt: auth?.expiresAt || null,
+          configured: Boolean(clientId),
+          clientId: clientId || '',
+          redirectUri: getRedirectUri(),
+          connected: Boolean(spotifyAuth?.accessToken),
+          expiresAt: spotifyAuth?.expiresAt || null,
         });
       }
 
@@ -386,18 +569,24 @@ export function createAppServer({
       }
 
       if (pathname === '/api/auth/spotify/login' && method === 'GET') {
-        const config = store.getSetting('spotifyConfig', {});
-        if (!config.clientId) {
+        const clientId = getSpotifyClientId(store);
+        if (!clientId) {
           return sendJson(res, 400, { error: 'Configure Spotify Client ID first.' });
         }
         const pkce = createPkcePair();
+        const now = Date.now();
+        for (const [key, value] of pkceSessions) {
+          if (now - value.createdAt > 15 * 60 * 1000) pkceSessions.delete(key);
+        }
         pkceSessions.set(pkce.state, {
           codeVerifier: pkce.codeVerifier,
-          createdAt: Date.now(),
+          createdAt: now,
+          userId: user?.id ?? null,
+          redirectUri: getRedirectUri(),
         });
         const authUrl = buildSpotifyAuthUrl({
-          clientId: config.clientId,
-          redirectUri: config.redirectUri,
+          clientId,
+          redirectUri: getRedirectUri(),
           codeChallenge: pkce.codeChallenge,
           state: pkce.state,
         });
@@ -414,17 +603,19 @@ export function createAppServer({
           return;
         }
         const session = state ? pkceSessions.get(state) : null;
-        const config = store.getSetting('spotifyConfig', {});
-        if (!code || !session || !config.clientId) {
+        const clientId = getSpotifyClientId(store);
+        // The OAuth state must belong to the same signed-in user who started the flow.
+        const sameUser = !multiUser || (session && session.userId === user?.id);
+        if (!code || !session || !clientId || !sameUser) {
           res.writeHead(302, { Location: '/?spotifyError=invalid_state' });
           res.end();
           return;
         }
         pkceSessions.delete(state);
         const tokens = await exchangeSpotifyCode({
-          clientId: config.clientId,
+          clientId,
           code,
-          redirectUri: config.redirectUri,
+          redirectUri: session.redirectUri || getRedirectUri(),
           codeVerifier: session.codeVerifier,
           fetchImpl,
         });
@@ -520,6 +711,12 @@ export function createAppServer({
         res.end(indexHtml);
       }
     } catch (err) {
+      if (err instanceof AuthError) {
+        return sendJson(res, err.status, { error: err.message, code: err.code });
+      }
+      if (err instanceof SyntaxError) {
+        return sendJson(res, 400, { error: 'Invalid JSON body.' });
+      }
       return sendJson(res, 500, { error: err?.message || 'Internal Server Error' });
     }
   };
@@ -527,10 +724,12 @@ export function createAppServer({
   const server = createServer(requestHandler);
 
   server.on('close', () => {
-    store.close();
+    singleStore?.close();
+    for (const s of userStores.values()) s.close();
+    auth?.close();
   });
 
-  return { server, store, requestHandler };
+  return { server, store: singleStore, auth, getUserStore, requestHandler };
 }
 
 const isMainModule = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -538,9 +737,20 @@ if (isMainModule) {
   const port = Number(process.env.PORT || 4173);
   // Local default stays loopback-only; containers set HOST=0.0.0.0.
   const host = process.env.HOST || '127.0.0.1';
-  const dbPath = process.env.DB_PATH || undefined;
-  const { server } = createAppServer({ dbPath });
+  const multiUser = String(process.env.MULTI_USER ?? 'true').toLowerCase() !== 'false';
+  const registration = ['open', 'invite', 'closed'].includes(process.env.REGISTRATION)
+    ? process.env.REGISTRATION
+    : 'open';
+  const { server } = createAppServer({
+    multiUser,
+    dataDir: process.env.DATA_DIR || undefined,
+    dbPath: process.env.DB_PATH || undefined,
+    registration,
+    inviteCode: String(process.env.INVITE_CODE || ''),
+  });
   server.listen(port, host, () => {
-    console.log(`SpotiList running at http://${host}:${port}`);
+    console.log(
+      `SpotiList running at http://${host}:${port} (${multiUser ? `multi-user, registration: ${registration}` : 'single-user'})`
+    );
   });
 }

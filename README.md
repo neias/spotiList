@@ -45,12 +45,17 @@ docker run -p 4173:4173 -v spotilist-data:/app/data \
   -e PUBLIC_URL=https://spotilist.example.com spotilist
 ```
 
+- **Accounts:** by default (`MULTI_USER=true`) visitors sign up with a username and
+  password. Each account gets its own SQLite file (`DATA_DIR/users/<id>.db`), so users
+  never see each other's library, playlists or Spotify tokens. Passwords are hashed with
+  scrypt; sessions are HttpOnly, SameSite=Lax cookies (30 days). Sign-up policy:
+  `REGISTRATION=open|invite|closed` (+ `INVITE_CODE`).
 - `PUBLIC_URL` builds the Spotify redirect URI behind a reverse proxy; add
   `${PUBLIC_URL}/api/auth/spotify/callback` to the Spotify app's Redirect URIs.
-- Mount `/app/data` as a persistent volume (SQLite library + OAuth tokens).
-- SpotiList is **single-user** (one library, one Spotify token). Put it behind an
-  auth layer (e.g. Cloudflare Access) before exposing it publicly.
+  Spotify apps in Development Mode only accept users added in the Spotify dashboard.
+- Mount `/app/data` as a persistent volume.
 - Health check: `GET /api/health`. See `.env.example` for all variables.
+- `MULTI_USER=false` restores the original single-user mode (no login).
 
 ## Tests
 

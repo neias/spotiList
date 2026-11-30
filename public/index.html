@@ -31,10 +31,49 @@
       <div class="topbar-meta">
         <span id="libraryBadge" class="pill pill-accent">Kütüphane Boş</span>
         <button id="langToggle" class="btn btn-ghost btn-sm" title="TR / EN">TR</button>
+        <span id="accountName" class="pill hidden"></span>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm hidden" type="button">Çıkış</button>
       </div>
     </header>
 
     <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- Account (multi-user mode) -->
+    <div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <form id="authForm" class="card auth-card" autocomplete="on" novalidate>
+        <div class="auth-brand">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 16c3-7 6 7 9-4s6 5 9-3" />
+          </svg>
+          <span>SpotiList</span>
+        </div>
+        <h2 id="authTitle">Giriş yap</h2>
+        <p class="muted auth-sub">Kütüphanen ve listelerin yalnız senin hesabında durur; başka kullanıcılar göremez.</p>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-mode="login" role="tab">Giriş</button>
+          <button type="button" class="auth-tab" data-auth-mode="register" role="tab">Kayıt ol</button>
+        </div>
+
+        <label class="auth-field">
+          <span>Kullanıcı adı</span>
+          <input id="authUsername" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required />
+        </label>
+        <label class="auth-field">
+          <span>Şifre</span>
+          <input id="authPassword" type="password" name="password" autocomplete="current-password" maxlength="200" required />
+        </label>
+        <label class="auth-field hidden" id="authInviteField">
+          <span>Davet kodu</span>
+          <input id="authInvite" type="text" name="invite" autocomplete="off" />
+        </label>
+
+        <p id="authHint" class="muted auth-hint hidden">Kullanıcı adı 3–32 karakter (harf, rakam, . _ -). Şifre en az 8 karakter.</p>
+        <p id="authError" class="auth-error hidden" role="alert"></p>
+
+        <button id="authSubmit" type="submit" class="btn btn-primary btn-full">Giriş yap</button>
+      </form>
+    </div>
 
     <!-- TAB 1: STUDIO -->
     <main id="tab-studio" class="tab-panel active">

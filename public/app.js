@@ -210,9 +210,96 @@ async function api(path, options = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    if (res.status === 401 && data.code === 'AUTH_REQUIRED') {
+      showAuth('login');
+    }
+    const err = new Error(data.error || `Request failed (${res.status})`);
+    err.code = data.code;
+    throw err;
   }
   return data;
+}
+
+// --- Account (multi-user mode) ---
+const account = { multiUser: false, user: null, registration: 'open', mode: 'login', onReady: null };
+
+function setAuthMode(mode) {
+  account.mode = mode;
+  const isRegister = mode === 'register';
+  document.querySelectorAll('.auth-tab').forEach((b) => b.classList.toggle('active', b.dataset.authMode === mode));
+  $('authTitle').textContent = isRegister ? 'Hesap oluştur' : 'Giriş yap';
+  $('authSubmit').textContent = isRegister ? 'Kayıt ol' : 'Giriş yap';
+  $('authHint').classList.toggle('hidden', !isRegister);
+  $('authInviteField').classList.toggle('hidden', !(isRegister && account.registration === 'invite'));
+  $('authPassword').setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
+  $('authError').classList.add('hidden');
+}
+
+function showAuth(mode = 'login') {
+  if (!account.multiUser) return;
+  const registerTab = document.querySelector('.auth-tab[data-auth-mode="register"]');
+  registerTab.classList.toggle('hidden', account.registration === 'closed');
+  setAuthMode(account.registration === 'closed' ? 'login' : mode);
+  $('authOverlay').classList.remove('hidden');
+  setTimeout(() => $('authUsername').focus(), 0);
+}
+
+function renderAccount() {
+  const signedIn = account.multiUser && account.user;
+  $('accountName').textContent = signedIn ? `@${account.user.username}` : '';
+  $('accountName').classList.toggle('hidden', !signedIn);
+  $('logoutBtn').classList.toggle('hidden', !signedIn);
+}
+
+function bindAuthEvents() {
+  document.querySelectorAll('.auth-tab').forEach((b) => b.addEventListener('click', () => setAuthMode(b.dataset.authMode)));
+
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isRegister = account.mode === 'register';
+    const submit = $('authSubmit');
+    submit.disabled = true;
+    $('authError').classList.add('hidden');
+    try {
+      const data = await api(isRegister ? '/api/account/register' : '/api/account/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: $('authUsername').value.trim(),
+          password: $('authPassword').value,
+          inviteCode: $('authInvite').value.trim(),
+        }),
+      });
+      account.user = data.user;
+      $('authPassword').value = '';
+      $('authOverlay').classList.add('hidden');
+      renderAccount();
+      const ready = account.onReady;
+      account.onReady = null;
+      if (ready) await ready();
+      else await Promise.all([refreshLibrary(), refreshSavedPlaylists(), refreshSpotifyStatus()]);
+      showToast(isRegister ? `Hoş geldin, @${data.user.username}!` : `Giriş yapıldı: @${data.user.username}`);
+    } catch (err) {
+      $('authError').textContent = err.message;
+      $('authError').classList.remove('hidden');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', async () => {
+    await api('/api/account/logout', { method: 'POST' }).catch(() => {});
+    window.location.href = '/';
+  });
+}
+
+async function loadAccount() {
+  const res = await fetch('/api/account/me');
+  const data = await res.json().catch(() => ({}));
+  account.multiUser = Boolean(data.multiUser);
+  account.registration = data.registration || 'open';
+  account.user = data.user || null;
+  renderAccount();
+  return !account.multiUser || Boolean(account.user);
 }
 
 function formatDuration(ms) {
@@ -1597,19 +1684,34 @@ function bindEvents() {
   });
 }
 
+async function loadUserData() {
+  // Scenarios are per user, so reload meta once we know who is signed in.
+  state.meta = await api('/api/meta');
+  await Promise.all([refreshLibrary(), refreshSavedPlaylists(), refreshSpotifyStatus()]);
+  await runGenerate();
+}
+
 async function init() {
+  bindAuthEvents();
+  const signedIn = await loadAccount();
   state.meta = await api('/api/meta');
   bindEvents();
   applyTranslations();
   updatePriorityBar();
-  await Promise.all([refreshLibrary(), refreshSavedPlaylists(), refreshSpotifyStatus()]);
-  await runGenerate();
+
+  if (signedIn) {
+    await loadUserData();
+  } else {
+    account.onReady = loadUserData;
+    showAuth('login');
+  }
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('spotifyConnected')) {
     showToast('Spotify bağlantısı başarılı! Şimdi kütüphaneyi senkronize edebilirsiniz.');
   } else if (params.get('spotifyError')) {
-    showToast(`Spotify bağlantı hatası: ${params.get('spotifyError')}`);
+    const reason = params.get('spotifyError');
+    showToast(reason === 'login_required' ? 'Spotify bağlantısı için önce giriş yap.' : `Spotify bağlantı hatası: ${reason}`);
   }
 }
 
