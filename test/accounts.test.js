@@ -210,6 +210,12 @@ test('Multi-user: signed-out visitors get the login page, never the app shell', 
   const home = await c.call('GET', '/');
   assert.match(home.text, /id="tab-studio"/);
   assert.doesNotMatch(home.text, /id="authForm"/);
+  // Assets are versioned per deploy and always revalidated (no stale app.js after a deploy).
+  assert.match(home.text, /src="\/app\.js\?v=[A-Za-z0-9]+"/);
+  assert.match(home.text, /href="\/styles\.css\?v=[A-Za-z0-9]+"/);
+  const js = await c.call('GET', '/app.js?v=abc');
+  assert.equal(js.status, 200);
+  assert.equal(js.headers['Cache-Control'], 'no-cache');
 });
 
 test('Feedback: users see only their own entries; admins see and update all', async (t) => {

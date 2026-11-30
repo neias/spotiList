@@ -87,6 +87,9 @@ async function readJsonBody(req) {
   return JSON.parse(raw);
 }
 
+// Changes on every deploy (Coolify sets SOURCE_COMMIT; otherwise process start time).
+const BUILD_ID = (String(process.env.SOURCE_COMMIT || '').slice(0, 12) || Date.now().toString(36)).replace(/[^a-zA-Z0-9]/g, '');
+
 const SESSION_COOKIE = 'sl_session';
 const AUTH_RATE_LIMIT = { windowMs: 15 * 60 * 1000, max: 20 };
 
@@ -731,7 +734,11 @@ export function createAppServer({
       // In multi-user mode the app shell is only sent to signed-in sessions;
       // everyone else gets the standalone login page (nothing to unhide in DevTools).
       const sendHtml = async (file) => {
-        const html = await readFile(join(PUBLIC_DIR, file));
+        // Version asset URLs so a new deploy never pairs fresh HTML with a cached old app.js.
+        const html = (await readFile(join(PUBLIC_DIR, file), 'utf8')).replace(
+          /(src|href)="\/(app\.js|login\.js|audioPreview\.js|styles\.css)"/g,
+          `$1="/$2?v=${BUILD_ID}"`
+        );
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(html);
       };
@@ -750,7 +757,11 @@ export function createAppServer({
       try {
         const content = await readFile(fullPath);
         const ext = extname(fullPath);
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          // Always revalidate: modules imported without a version (e.g. audioPreview.js) stay fresh too.
+          'Cache-Control': 'no-cache',
+        });
         res.end(content);
       } catch {
         // Fallback for SPA routes
