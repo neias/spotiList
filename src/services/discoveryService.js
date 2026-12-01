@@ -41,24 +41,36 @@ const DISCOVERY_CATALOG = [
  */
 export async function getDiscoveryCandidates(
   libraryTracks,
-  { size = 25, seedSource = 'mixed', targetBpm = 120, varietySeed = 0, fetchImpl = fetch } = {}
+  {
+    size = 25,
+    seedSource = 'mixed',
+    targetBpm = null,
+    seedTrackId = null,
+    varietySeed = 0,
+    fetchImpl = fetch,
+  } = {}
 ) {
   const existingKeys = new Set(
     libraryTracks.map((t) => `${t.name.toLowerCase()}::${(t.artists?.[0] || '').toLowerCase()}`)
   );
   const existingIds = new Set(libraryTracks.map((t) => t.id));
+  const isSpotifyId = (id) => /^[A-Za-z0-9]{22}$/.test(String(id || ''));
 
-  const eligibleSeeds = libraryTracks
-    .filter((t) => {
-      if (!/^[A-Za-z0-9]{22}$/.test(t.id)) return false;
-      if (seedSource === 'liked') return Boolean(t.isLiked);
-      if (seedSource === 'top') return (t.playCount || 0) > 0 || Number.isFinite(t.topRank);
-      return Boolean(t.isLiked) || (t.playCount || 0) > 0;
-    })
-    .sort((a, b) => Math.abs((a.bpm || 120) - targetBpm) - Math.abs((b.bpm || 120) - targetBpm));
+  const eligibleSeeds = libraryTracks.filter((t) => {
+    if (!isSpotifyId(t.id) || t.id === seedTrackId) return false;
+    if (seedSource === 'liked') return Boolean(t.isLiked);
+    if (seedSource === 'top') return (t.playCount || 0) > 0 || Number.isFinite(t.topRank);
+    return Boolean(t.isLiked) || (t.playCount || 0) > 0 || Number.isFinite(t.topRank);
+  });
+  // Tempo mode asks for BPM-near seeds; mood mode has no target BPM and keeps library order.
+  if (Number.isFinite(Number(targetBpm)) && targetBpm !== null) {
+    eligibleSeeds.sort((a, b) => Math.abs((a.bpm || 120) - targetBpm) - Math.abs((b.bpm || 120) - targetBpm));
+  }
 
   const offset = eligibleSeeds.length > 5 ? (Math.abs(Number(varietySeed) || 0) * 3) % Math.max(1, eligibleSeeds.length - 5) : 0;
-  const spotifySeeds = eligibleSeeds.slice(offset, offset + 5).map((t) => t.id);
+  // A chosen "more like this" song is the strongest seed, so it always goes first.
+  const leadSeed = isSpotifyId(seedTrackId) ? [seedTrackId] : [];
+  const spotifySeeds = [...leadSeed, ...eligibleSeeds.slice(offset, offset + 5 - leadSeed.length).map((t) => t.id)];
 
   const discovered = [];
 

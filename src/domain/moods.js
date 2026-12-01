@@ -1,8 +1,7 @@
 /**
  * Mood definitions and multi-dimensional audio-feature mood scoring.
  *
- * Moods are secondary to Tempo (BPM) in playlist generation, but govern
- * emotional cohesion and track ordering within the tempo envelope.
+ * Moods lead playlist generation by default; in tempo-priority mode they act inside the BPM envelope.
  */
 
 export const MOOD_PROFILES = {

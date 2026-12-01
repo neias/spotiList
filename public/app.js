@@ -2,14 +2,20 @@ import { CrossfadePreviewDeck } from './audioPreview.js';
 
 const I18N = {
   tr: {
-    brandSub: 'Tempo Öncelikli • Ruh Hali Uyumlu Liste Stüdyosu',
+    brandSub: 'Ruh hâline göre çalma listesi stüdyosu',
     tabStudio: 'Stüdyo',
-    tabAnalytics: 'Analiz & Harita',
     tabLibrary: 'Kütüphane',
     tabConnect: 'Spotify & Yükle',
     tabFeedback: 'Öneriler',
-    rule1Badge: '1. KURAL • EN ÖNEMLİ',
-    tempoTitle: 'Tempo (BPM) Kontrolü',
+    mainTitle: 'Ne dinlemek istiyorsun?',
+    mainSub: 'Bir ya da birkaç his seç, istersen sevdiğin bir şarkıdan başla.',
+    seedLabel: 'Bu şarkı gibi (isteğe bağlı)',
+    durationLabel: 'Süre',
+    discoveryLabel: 'Tanıdık ↔ Yeni',
+    generateBtn: 'Liste Oluştur',
+    tempoFoldTitle: 'Tempo öncelikli mod',
+    tempoFoldSub: 'Koşu, antrenman, DJ seti',
+    tempoPriorityLabel: 'Tempoyu öncelikli tut (hedef BPM dışındaki parçalar listeye girmez)',
     tempoCurveLabel: 'Tempo Eğrisi',
     targetBpmLabel: 'Hedef Tempo',
     bpmRangeLabel: 'BPM Aralığı (Min – Max)',
@@ -19,57 +25,55 @@ const I18N = {
     tolWide: '±12 Esnek',
     tempoWeightLabel: 'Tempo Öncelik Ağırlığı',
     harmonicTempoLabel: 'Yarı/Çift Tempo Eşleşmesine İzin Ver (70 ↔ 140 BPM)',
-    rule2Badge: '2. KURAL • RUH HALİ',
-    moodTitle: 'Hissettirdiği Ruh Hali',
+    camelotLabel: 'Camelot ton geçişleri (DJ miksi için)',
+    advancedTitle: 'Gelişmiş ayarlar',
+    advancedSub: 'Tür, dil, vokal, kaynak, uzunluk…',
     moodStrictnessLabel: 'Ruh Hali Sıkılığı',
     strictOff: 'Serbest',
     strictBalanced: 'Dengeli',
     strictHigh: 'Katı',
     customMoodToggle: 'İnce Duygu Ayarı (Valence / Enerji / Akustik)',
     enableCustomMood: 'Özel duygu hedeflerini aktif et',
-    rule3Badge: 'KAYNAK ANALİZİ',
-    sourcesTitle: 'Beğeni, Albüm & Çok Dinlenen',
-    sourceFilterLabel: 'Kaynak Filtresi',
-    srcAll: 'Tüm Kütüphane (Sevilen + Albüm + Çok Dinlenen)',
-    srcLiked: 'Sadece Sevdiğim Parçalar',
-    srcAlbum: 'Sadece Kaydettiğim Albümler',
-    srcTop: 'Sadece Çok Dinlediklerim',
+    sourceFilterLabel: 'Kaynak',
+    srcAll: 'Tüm kütüphane',
+    srcLiked: 'Sadece sevdiklerim',
+    srcAlbum: 'Sadece kayıtlı albümlerim',
+    srcTop: 'Sadece en çok dinlediklerim',
     trackCountLabel: 'Parça Sayısı',
     artistCooldownLabel: 'Sanatçı Aralığı',
-    generateBtn: 'Tempo & Ruh Hali Listesi Oluştur',
     saveBtn: 'Listeyi Kaydet',
     pushSpotifyBtn: "Spotify'a Aktar",
-    kpiAvgBpm: 'Ortalama Tempo',
-    kpiSmoothness: 'Beat Geçiş Pürüzsüzlüğü',
-    kpiMoodCohesion: 'Ruh Hali Uyumu',
-    kpiDuration: 'Süre & Kaynak',
-    curveChartTitle: 'Liste Tempo (BPM) & Ruh Hali Eğrisi',
-    curveChartSub: 'Kesik çizgi hedef tempo eğrisini, yeşil çizgi seçilen parçaların BPM akışını gösterir.',
-    generatedTracksTitle: 'Oluşturulan Müzik Listesi',
+    kpiDuration: 'Süre',
+    kpiMoodCohesion: 'Ruh hâli uyumu',
+    kpiTempo: 'Tempo',
+    kpiConfidence: 'Veri güveni',
+    curveChartTitle: 'Liste akışı',
+    generatedTracksTitle: 'Liste',
     thTrack: 'Parça & Sanatçı',
-    thSources: 'Kaynaklar',
-    thBpm: 'Tempo & ΔBPM',
-    thMood: 'Ruh Hali',
-    thScore: 'Skor Dağılımı',
-    thActions: 'Sıra',
+    thSources: 'Kaynak',
+    thBpm: 'Tempo',
+    thMood: 'Ruh hâli',
+    thWhy: 'Neden bu parça?',
+    mapTitle: 'Kütüphane haritası',
+    mapSub: 'Tempo × pozitiflik; bir bölgeye dokun, oradan liste yap',
     savedPlaylistsTitle: 'Kayıtlı Listelerim',
-    quadrantTitle: '2D Tempo (BPM) × Ruh Hali (Valence / Enerji) Haritası',
-    quadrantSub: 'Tüm kütüphaneniz BPM ve duygusal pozitiflik ekseninde dağılır; beyaz çizgi aktif listenizin rotasını gösterir.',
-    histogramTitle: 'Tempo (BPM) Dağılım Histogramı',
-    histogramSub: 'Sevdiğiniz, albümden gelen ve çok dinlediğiniz parçaların BPM yoğunluğu.',
-    moodBreakdownTitle: 'Kütüphane Ruh Hali Dağılımı',
-    topArtistsTitle: 'En Çok Dinlenen Sanatçılar & Ortalama BPM',
-    albumsTitle: 'Albüm Tempo Analizi',
+    qualityTitle: 'Veri kalitesi',
   },
   en: {
-    brandSub: 'Tempo-First • Mood-Cohesive Playlist Studio',
+    brandSub: 'Mood-first playlist studio',
     tabStudio: 'Studio',
-    tabAnalytics: 'Analytics & Map',
     tabLibrary: 'Library',
     tabConnect: 'Spotify & Import',
     tabFeedback: 'Feedback',
-    rule1Badge: 'RULE #1 • PRIMARY',
-    tempoTitle: 'Tempo (BPM) Control',
+    mainTitle: 'What do you want to hear?',
+    mainSub: 'Pick one or more moods, or start from a song you love.',
+    seedLabel: 'More like this song (optional)',
+    durationLabel: 'Length',
+    discoveryLabel: 'Familiar ↔ New',
+    generateBtn: 'Build Playlist',
+    tempoFoldTitle: 'Tempo-priority mode',
+    tempoFoldSub: 'Running, workouts, DJ sets',
+    tempoPriorityLabel: 'Keep tempo first (tracks outside the target BPM are left out)',
     tempoCurveLabel: 'Tempo Progression Curve',
     targetBpmLabel: 'Target Tempo',
     bpmRangeLabel: 'BPM Range (Min – Max)',
@@ -79,47 +83,39 @@ const I18N = {
     tolWide: '±12 Flexible',
     tempoWeightLabel: 'Tempo Priority Weight',
     harmonicTempoLabel: 'Allow Half/Double-Time Tempo (70 ↔ 140 BPM)',
-    rule2Badge: 'RULE #2 • MOOD',
-    moodTitle: 'Mood & Emotional Feel',
+    camelotLabel: 'Camelot key transitions (for DJ mixing)',
+    advancedTitle: 'Advanced settings',
+    advancedSub: 'Genre, language, vocals, sources, length…',
     moodStrictnessLabel: 'Mood Strictness',
     strictOff: 'Open',
     strictBalanced: 'Balanced',
     strictHigh: 'Strict',
     customMoodToggle: 'Fine-Tune Emotion (Valence / Energy / Acoustic)',
     enableCustomMood: 'Enable custom emotion targets',
-    rule3Badge: 'SOURCE SIGNALS',
-    sourcesTitle: 'Liked, Albums & Most Listened',
-    sourceFilterLabel: 'Source Filter',
-    srcAll: 'All Sources (Liked + Albums + Top)',
-    srcLiked: 'Liked Tracks Only',
-    srcAlbum: 'Saved Albums Only',
-    srcTop: 'Most Listened Only',
+    sourceFilterLabel: 'Source',
+    srcAll: 'Whole library',
+    srcLiked: 'Liked tracks only',
+    srcAlbum: 'Saved albums only',
+    srcTop: 'Most listened only',
     trackCountLabel: 'Track Count',
     artistCooldownLabel: 'Artist Cooldown',
-    generateBtn: 'Generate Tempo & Mood Playlist',
     saveBtn: 'Save Playlist',
     pushSpotifyBtn: 'Export to Spotify',
-    kpiAvgBpm: 'Average Tempo',
-    kpiSmoothness: 'Beat-Match Smoothness',
-    kpiMoodCohesion: 'Mood Cohesion',
-    kpiDuration: 'Duration & Sources',
-    curveChartTitle: 'Playlist Tempo (BPM) & Mood Curve',
-    curveChartSub: 'Dashed amber line shows target tempo curve; green line tracks actual BPM progression.',
-    generatedTracksTitle: 'Generated Playlist',
+    kpiDuration: 'Length',
+    kpiMoodCohesion: 'Mood fit',
+    kpiTempo: 'Tempo',
+    kpiConfidence: 'Data confidence',
+    curveChartTitle: 'Playlist flow',
+    generatedTracksTitle: 'Playlist',
     thTrack: 'Track & Artist',
-    thSources: 'Sources',
-    thBpm: 'Tempo & ΔBPM',
+    thSources: 'Source',
+    thBpm: 'Tempo',
     thMood: 'Mood',
-    thScore: 'Score Mix',
-    thActions: 'Order',
+    thWhy: 'Why this track?',
+    mapTitle: 'Library map',
+    mapSub: 'Tempo × positivity; tap a region to build from it',
     savedPlaylistsTitle: 'Saved Playlists',
-    quadrantTitle: '2D Tempo (BPM) × Mood (Valence) Quadrant Map',
-    quadrantSub: 'Library plotted by BPM vs. positivity; white path traces your active playlist.',
-    histogramTitle: 'Tempo (BPM) Distribution Histogram',
-    histogramSub: 'BPM concentration across liked tracks, saved albums, and top plays.',
-    moodBreakdownTitle: 'Library Mood Breakdown',
-    topArtistsTitle: 'Top Artists & Average BPM',
-    albumsTitle: 'Saved Album Tempo Insights',
+    qualityTitle: 'Data quality',
   },
 };
 
@@ -131,11 +127,15 @@ const state = {
   tracks: [],
   albums: [],
   analytics: null,
-  listeningCalendar: null,
+  dislikes: {},
   savedPlaylists: [],
   generated: null,
   showPlaylistPath: true,
   config: {
+    // 'mood' (default) or 'tempo' — see PRIORITY_MODES in src/domain/playlistEngine.js
+    priority: 'mood',
+    seedTrackId: null,
+    region: null,
     tempoCurve: 'steady',
     targetBpm: 122,
     minBpm: 95,
@@ -143,7 +143,7 @@ const state = {
     toleranceBpm: 6,
     tempoWeight: 0.65,
     allowHarmonicTempo: false,
-    preferHarmonicKeys: true,
+    preferHarmonicKeys: false,
     discoveryRatio: 0,
     discoverySeedSource: 'mixed',
     discoveryPlacement: 'interleaved',
@@ -153,9 +153,10 @@ const state = {
     languageMode: 'auto',
     vocalMode: 'all',
     sonicCohesion: true,
-    selectionMode: 'count',
+    onlyMeasuredFeatures: false,
+    selectionMode: 'duration',
     targetDurationMinutes: 45,
-    moodIds: ['groove'],
+    moodIds: [],
     moodStrictness: 'balanced',
     useCustomMood: false,
     customMood: { valence: 0.65, energy: 0.72, danceability: 0.70, acousticness: 0.15 },
@@ -419,8 +420,7 @@ function applyTranslations() {
   renderMoodGrid();
   renderGenreChips();
   if (state.generated) renderGeneratedPlaylist();
-  if (state.analytics) renderAnalytics();
-  if (state.listeningCalendar) renderListeningCalendar();
+  if (state.analytics) renderQuadrantChart();
 }
 
 function renderGenreChips() {
@@ -465,9 +465,11 @@ function renderScenarioPresets() {
     btn.className = `scenario-btn ${state.activeScenarioId === sc.id ? 'active' : ''}`;
     btn.setAttribute('role', 'button');
     btn.tabIndex = 0;
+    const isTempo = sc.config?.priority === 'tempo';
     btn.innerHTML = `
-      <span class="stitle">${escapeHtml(sc.icon || '🎵')} ${escapeHtml(state.lang === 'tr' ? sc.labelTr : sc.labelEn)}</span>
-      <span class="sdesc">${escapeHtml(state.lang === 'tr' ? sc.descTr : sc.descEn)}</span>
+      <span class="stitle">${escapeHtml(sc.icon || '🎵')} ${escapeHtml(state.lang === 'tr' ? sc.labelTr : sc.labelEn || sc.labelTr)}</span>
+      <span class="sdesc">${escapeHtml(state.lang === 'tr' ? sc.descTr : sc.descEn || sc.descTr)}</span>
+      ${isTempo ? '<span class="scenario-mode">Tempo</span>' : ''}
       <button type="button" class="scenario-del" data-del-sc="${escapeHtml(sc.id)}" title="Şablonu sil">✕</button>
     `;
     btn.addEventListener('click', (e) => {
@@ -488,40 +490,121 @@ function renderScenarioPresets() {
 
 function applyScenarioPreset(sc) {
   state.activeScenarioId = sc.id;
-  Object.assign(state.config, sc.config);
-
-  const isSteady = state.config.tempoCurve === 'steady';
-  $('steadyBpmControls').classList.toggle('hidden', !isSteady);
-  $('rangeBpmControls').classList.toggle('hidden', isSteady);
-  $('targetBpm').value = state.config.targetBpm;
-  $('targetBpmVal').textContent = state.config.targetBpm;
-  $('minBpm').value = state.config.minBpm;
-  $('minBpmVal').textContent = state.config.minBpm;
-  $('maxBpm').value = state.config.maxBpm;
-  $('maxBpmVal').textContent = state.config.maxBpm;
-  $('tempoWeight').value = Math.round(state.config.tempoWeight * 100);
-  $('preferHarmonicKeys').checked = Boolean(state.config.preferHarmonicKeys);
-  $('discoveryRatio').value = Math.round((state.config.discoveryRatio || 0) * 100);
-  $('discoveryRatioVal').textContent = Math.round((state.config.discoveryRatio || 0) * 100);
-  $('targetDurationMinutes').value = state.config.targetDurationMinutes || 45;
-
-  const isDur = state.config.selectionMode === 'duration';
-  $('trackCountWrap').classList.toggle('hidden', isDur);
-  $('durationWrap').classList.toggle('hidden', !isDur);
-  $('selectionModeGroup').querySelectorAll('button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.selmode === state.config.selectionMode);
-  });
-
-  $('toleranceGroup').querySelectorAll('button').forEach((b) => {
-    b.classList.toggle('active', Number(b.dataset.tol) === state.config.toleranceBpm);
-  });
-
-  updatePriorityBar();
+  // A preset describes a fresh intent: drop the previous seed song and map region.
+  state.config.seedTrackId = null;
+  state.config.region = null;
+  Object.assign(state.config, { priority: 'mood', ...sc.config });
+  syncControlsFromConfig();
   renderScenarioPresets();
-  renderCurveSelector();
-  renderMoodGrid();
   runGenerate();
   showToast(`Şablon uygulandı: ${sc.labelTr}`);
+}
+
+/** Pushes state.config into every control, so presets and saved states show what they changed. */
+function syncControlsFromConfig() {
+  const c = state.config;
+  const tempoMode = c.priority === 'tempo';
+  $('tempoPriorityToggle').checked = tempoMode;
+  $('tempoControls').classList.toggle('is-off', !tempoMode);
+  if (tempoMode) $('tempoDetails').open = true;
+  document.body.classList.toggle('mode-tempo', tempoMode);
+
+  const isSteady = c.tempoCurve === 'steady';
+  $('steadyBpmControls').classList.toggle('hidden', !isSteady);
+  $('rangeBpmControls').classList.toggle('hidden', isSteady);
+  $('targetBpm').value = c.targetBpm;
+  $('targetBpmVal').textContent = c.targetBpm;
+  $('minBpm').value = c.minBpm;
+  $('minBpmVal').textContent = c.minBpm;
+  $('maxBpm').value = c.maxBpm;
+  $('maxBpmVal').textContent = c.maxBpm;
+  document.querySelectorAll('.chip[data-bpm]').forEach((ch) => ch.classList.toggle('active', Number(ch.dataset.bpm) === c.targetBpm));
+  $('tempoWeight').value = Math.round(c.tempoWeight * 100);
+  $('preferHarmonicKeys').checked = Boolean(c.preferHarmonicKeys);
+  $('allowHarmonicTempo').checked = Boolean(c.allowHarmonicTempo);
+  $('toleranceGroup').querySelectorAll('button').forEach((b) => b.classList.toggle('active', Number(b.dataset.tol) === c.toleranceBpm));
+  $('moodStrictnessGroup').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.strict === c.moodStrictness));
+
+  updateDiscoveryLabel();
+  $('targetDurationMinutes').value = c.targetDurationMinutes || 45;
+  $('trackCount').value = c.trackCount;
+  const isDur = c.selectionMode === 'duration';
+  $('trackCountWrap').classList.toggle('hidden', isDur);
+  $('durationWrap').classList.toggle('hidden', !isDur);
+  $('selectionModeGroup').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.selmode === c.selectionMode));
+  $('durationGroup').querySelectorAll('button').forEach((b) =>
+    b.classList.toggle('active', isDur && Number(b.dataset.minutes) === Number(c.targetDurationMinutes))
+  );
+  $('onlyMeasuredFeatures').checked = Boolean(c.onlyMeasuredFeatures);
+
+  updatePriorityBar();
+  renderCurveSelector();
+  renderMoodGrid();
+  renderSeedPicked();
+  renderRegionPicked();
+}
+
+function updateDiscoveryLabel() {
+  const pct = Math.round((state.config.discoveryRatio || 0) * 100);
+  $('discoveryRatio').value = pct;
+  $('discoveryRatioLabel').textContent =
+    pct === 0
+      ? state.lang === 'tr' ? 'Yalnız kütüphanen' : 'Library only'
+      : state.lang === 'tr' ? `%${pct} yeni parça` : `${pct}% new tracks`;
+}
+
+function findTrack(id) {
+  return state.tracks.find((t) => t.id === id) || null;
+}
+
+function renderSeedPicked() {
+  const t = state.config.seedTrackId ? findTrack(state.config.seedTrackId) : null;
+  if (state.config.seedTrackId && !t) state.config.seedTrackId = null;
+  $('seedPicked').classList.toggle('hidden', !t);
+  $('seedSearch').classList.toggle('hidden', Boolean(t));
+  $('seedPickedLabel').textContent = t ? `🎯 ${t.name} — ${(t.artists || []).join(', ')}` : '';
+}
+
+function renderSeedResults() {
+  const host = $('seedResults');
+  const q = $('seedSearch').value.trim().toLocaleLowerCase('tr');
+  if (q.length < 2) {
+    host.classList.add('hidden');
+    host.innerHTML = '';
+    return;
+  }
+  const matches = state.tracks
+    .filter((t) => `${t.name} ${(t.artists || []).join(' ')}`.toLocaleLowerCase('tr').includes(q))
+    .slice(0, 8);
+  host.innerHTML = matches.length
+    ? matches
+        .map(
+          (t) => `<button type="button" class="seed-option" role="option" data-seed="${escapeHtml(t.id)}">
+            <span class="track-title">${escapeHtml(t.name)}</span>
+            <span class="track-artist">${escapeHtml((t.artists || []).join(', '))}</span>
+          </button>`
+        )
+        .join('')
+    : '<p class="muted">Kütüphanende eşleşen parça yok.</p>';
+  host.classList.remove('hidden');
+}
+
+function setSeed(trackId) {
+  state.config.seedTrackId = trackId;
+  state.activeScenarioId = null;
+  $('seedSearch').value = '';
+  $('seedResults').classList.add('hidden');
+  renderSeedPicked();
+  renderScenarioPresets();
+  runGenerate();
+}
+
+function renderRegionPicked() {
+  const r = state.config.region;
+  $('regionPicked').classList.toggle('hidden', !r);
+  $('regionPickedLabel').textContent = r
+    ? `🗺️ Haritadan: ${Math.round(r.bpmMin)}–${Math.round(r.bpmMax)} BPM • pozitiflik %${Math.round(r.valenceMin * 100)}–${Math.round(r.valenceMax * 100)}`
+    : '';
 }
 
 function renderCurveSelector() {
@@ -552,13 +635,14 @@ function renderMoodGrid() {
   host.innerHTML = '';
   const libMoodFilter = $('libMoodFilter');
   const currentLibMood = libMoodFilter.value || 'all';
-  libMoodFilter.innerHTML = `<option value="all">${state.lang === 'tr' ? 'Tüm Ruh Halleri' : 'All Moods'}</option>`;
+  libMoodFilter.innerHTML = `<option value="all">${state.lang === 'tr' ? 'Tüm ruh hâlleri' : 'All moods'}</option>`;
 
   for (const mood of state.meta.moods) {
     const active = state.config.moodIds.includes(mood.id);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `mood-card ${active ? 'active' : ''}`;
+    btn.setAttribute('aria-pressed', String(active));
     btn.style.setProperty('--mood-color', mood.color);
     btn.innerHTML = `
       <div class="mood-card-top">
@@ -574,6 +658,8 @@ function renderMoodGrid() {
       } else {
         state.config.moodIds.push(mood.id);
       }
+      state.activeScenarioId = null;
+      renderScenarioPresets();
       renderMoodGrid();
       runGenerate();
     });
@@ -602,7 +688,6 @@ function updatePriorityBar() {
 
 function updateLibraryBadge() {
   const count = state.tracks.length;
-  const avg = state.analytics?.summary?.avgBpm || 0;
   const emptyBanner = $('emptyLibraryBanner');
   if (emptyBanner) {
     emptyBanner.classList.toggle('hidden', count > 0);
@@ -617,8 +702,8 @@ function updateLibraryBadge() {
     spotify: 'Spotify',
   };
   $('libraryBadge').textContent = `${modeMap[state.libraryMode] || 'Kütüphane'} • ${count} ${
-    state.lang === 'tr' ? 'Parça' : 'Tracks'
-  } • ${avg} BPM`;
+    state.lang === 'tr' ? 'parça' : 'tracks'
+  }`;
 }
 
 function buildGeneratePayload() {
@@ -629,6 +714,9 @@ function buildGeneratePayload() {
   const aw = Math.max(0.02, Math.round((remain - mw) * 100) / 100);
 
   return {
+    priority: c.priority,
+    seedTrackId: c.seedTrackId,
+    region: c.region,
     tempoCurve: c.tempoCurve,
     targetBpm: c.targetBpm,
     minBpm: c.tempoCurve === 'steady' ? c.targetBpm - c.toleranceBpm : c.minBpm,
@@ -648,6 +736,7 @@ function buildGeneratePayload() {
     languageMode: c.languageMode,
     vocalMode: c.vocalMode,
     sonicCohesion: c.sonicCohesion,
+    onlyMeasuredFeatures: c.onlyMeasuredFeatures,
     selectionMode: c.selectionMode,
     targetDurationMinutes: c.targetDurationMinutes,
     moodIds: c.moodIds,
@@ -661,6 +750,21 @@ function buildGeneratePayload() {
   };
 }
 
+function playlistTitle() {
+  const c = state.config;
+  const scenario = (state.meta.scenarios || []).find((s) => s.id === state.activeScenarioId);
+  if (scenario) return state.lang === 'tr' ? scenario.labelTr : scenario.labelEn || scenario.labelTr;
+  const moods = c.moodIds.map(moodLabel).slice(0, 2).join(' + ');
+  if (c.priority === 'tempo') {
+    const bpm = c.tempoCurve === 'steady' ? `${c.targetBpm} BPM` : `${c.minBpm}–${c.maxBpm} BPM`;
+    return moods ? `${bpm} • ${moods}` : bpm;
+  }
+  const seed = c.seedTrackId ? findTrack(c.seedTrackId) : null;
+  if (seed) return state.lang === 'tr' ? `"${seed.name}" gibi` : `Like "${seed.name}"`;
+  if (c.region) return state.lang === 'tr' ? 'Haritadan seçki' : 'Picked from the map';
+  return moods || (state.lang === 'tr' ? 'Sevdiklerimden karışık' : 'Mix of my favourites');
+}
+
 async function runGenerate({ excludeCurrent = false } = {}) {
   try {
     const payload = buildGeneratePayload();
@@ -671,20 +775,7 @@ async function runGenerate({ excludeCurrent = false } = {}) {
       method: 'POST',
       body: JSON.stringify(payload),
     });
-
-    const moodTitle =
-      state.config.moodIds.length > 0
-        ? state.config.moodIds.map(moodLabel).slice(0, 2).join(' + ')
-        : state.lang === 'tr'
-          ? 'Serbest Ruh Hali'
-          : 'Open Mood';
-
-    const bpmTitle =
-      state.config.tempoCurve === 'steady'
-        ? `${state.config.targetBpm} BPM`
-        : `${state.config.minBpm}–${state.config.maxBpm} BPM`;
-
-    $('playlistNameInput').value = `${bpmTitle} • ${moodTitle}`;
+    $('playlistNameInput').value = playlistTitle();
     renderGeneratedPlaylist();
     if (state.analytics) renderQuadrantChart();
   } catch (err) {
@@ -692,30 +783,75 @@ async function runGenerate({ excludeCurrent = false } = {}) {
   }
 }
 
+/** Source badges. Spotify gives ranks, not play counts, so a rank is shown as a rank. */
+function sourceBadges(t, { compact = false } = {}) {
+  const parts = [];
+  if (t.isDiscovery) parts.push('<span class="badge badge-discovery">✨ Yeni</span>');
+  if (t.isLiked) parts.push(`<span class="badge badge-liked">♥${compact ? '' : ' Sevilen'}</span>`);
+  if (t.fromAlbum) parts.push(`<span class="badge badge-album">💿${compact ? '' : ' Albüm'}</span>`);
+  if (!t.isDiscovery && Number.isFinite(t.topRank)) {
+    parts.push(`<span class="badge badge-top" title="Spotify'daki en çok dinlediklerin listesindeki sırası">🔥 Top ${t.topRank}</span>`);
+  } else if (!t.isDiscovery && t.playCount > 0) {
+    parts.push(`<span class="badge badge-top" title="Spotify veri paketindeki dinleme sayısı">🔥 ${t.playCount} kez</span>`);
+  }
+  return parts.join('');
+}
+
+function isEstimated(t) {
+  return !t.manualOverride && (t.featureSource || 'estimated') === 'estimated';
+}
+
+/** Plain-language reason a track is on the list, from the scores the engine returned. */
+function whyText(t, idx) {
+  const applied = state.generated?.appliedConfig || {};
+  const reasons = [];
+  if (applied.seedTrackId) {
+    reasons.push(
+      t.id === applied.seedTrackId
+        ? 'Başlangıç şarkın'
+        : `Seçtiğin şarkıya %${Math.round((t.seedSimilarity ?? 0) * 100)} benziyor`
+    );
+  }
+  if ((applied.moodIds || []).length > 0 && t.matchedMood) {
+    reasons.push(`${moodLabel(t.matchedMood)} %${Math.round((t.moodScore ?? 0) * 100)}`);
+  }
+  if (applied.region) reasons.push('Haritada seçtiğin bölgede');
+  if (applied.priority === 'tempo' && Number.isFinite(t.slotTargetBpm)) {
+    reasons.push(`Hedef ${t.slotTargetBpm} BPM`);
+  }
+  if (t.isDiscovery) reasons.push('Kütüphanende yok, yeni');
+  else if (t.isLiked) reasons.push('Sevdiklerinde');
+  else if (Number.isFinite(t.topRank)) reasons.push('En çok dinlediklerinde');
+  if (reasons.length === 0 && idx > 0) reasons.push('Bir önceki parçayla uyumlu');
+  const warn = isEstimated(t) ? ' <span class="why-warn" title="Tempo ve ruh hâli ölçülemedi; tahmin">⚠ tahmini veri</span>' : '';
+  return `${escapeHtml(reasons.join(' • '))}${warn}`;
+}
+
 function renderGeneratedPlaylist() {
   const gen = state.generated;
   if (!gen) return;
   const m = gen.metrics;
+  const tempoList = gen.appliedConfig?.priority === 'tempo';
 
-  $('kpiAvgBpm').textContent = m.trackCount ? `${m.avgBpm} BPM` : '—';
-  $('kpiBpmRange').textContent = m.trackCount ? `${m.minBpm} – ${m.maxBpm} BPM (σ=${m.bpmStdDev})` : '—';
-  $('kpiSmoothness').textContent = m.trackCount ? `${m.beatMatchSmoothness}%` : '—';
-  $('kpiMaxJump').textContent = m.trackCount
-    ? `Ort Δ ${m.avgStepJumpBpm} • Maks Δ ${m.maxStepJumpBpm} BPM`
+  $('kpiDuration').textContent = m.trackCount ? formatDuration(m.totalDurationMs) : '0 parça';
+  $('kpiSources').textContent = m.trackCount
+    ? `${m.trackCount} parça • ♥ ${m.sourceBreakdown.liked} • 💿 ${m.sourceBreakdown.album}${m.sourceBreakdown.discovery ? ` • ✨ ${m.sourceBreakdown.discovery}` : ''}`
     : '—';
   $('kpiMoodCohesion').textContent = m.trackCount ? `${m.moodCohesion}%` : '—';
-  $('kpiPoolInfo').textContent = `Camelot Uyum: ${m.harmonicCompatibility ?? 100}% • Havuz: ${gen.candidatePoolCount}`;
-  $('kpiDuration').textContent = m.trackCount
-    ? `${m.trackCount} parça • ${formatDuration(m.totalDurationMs)}`
-    : '0 parça';
-  $('kpiSources').textContent = `♥ ${m.sourceBreakdown.liked}  •  💿 ${m.sourceBreakdown.album}  •  🔥 ${m.sourceBreakdown.top}${m.sourceBreakdown.discovery ? `  •  ✨ ${m.sourceBreakdown.discovery}` : ''}`;
+  $('kpiMoodSub').textContent = m.trackCount ? `Aday havuzu: ${gen.candidatePoolCount} parça` : '—';
+  $('kpiAvgBpm').textContent = m.trackCount ? `${m.avgBpm} BPM` : '—';
+  $('kpiBpmRange').textContent = m.trackCount
+    ? `${m.minBpm}–${m.maxBpm} BPM${tempoList && gen.appliedConfig?.preferHarmonicKeys ? ` • Camelot %${m.harmonicCompatibility ?? 100}` : ''}`
+    : '—';
+  $('kpiConfidence').textContent = m.trackCount ? `${m.measuredShare ?? 0}%` : '—';
+  $('kpiConfidenceSub').textContent = m.trackCount ? 'parçanın tempo ve ruh hâli ölçülmüş' : '—';
 
   const warn = $('poolWarning');
-  if (state.config.selectionMode === 'count' && gen.tracks.length < state.config.trackCount) {
-    warn.textContent =
-      state.lang === 'tr'
-        ? `Tempo kuralına uyan ${gen.tracks.length} parça bulundu (toleransı genişletebilirsiniz).`
-        : `Found ${gen.tracks.length} tracks within strict tempo gate.`;
+  const short = state.config.selectionMode === 'count' && gen.tracks.length < state.config.trackCount;
+  if (gen.tracks.length === 0 || short) {
+    warn.textContent = tempoList
+      ? `Tempo kuralına uyan ${gen.tracks.length} parça bulundu; toleransı genişletebilirsin.`
+      : `Bu ayarlara uyan ${gen.tracks.length} parça bulundu; ruh hâli sıkılığını ya da filtreleri gevşetebilirsin.`;
     warn.classList.remove('hidden');
   } else {
     warn.classList.add('hidden');
@@ -728,13 +864,9 @@ function renderGeneratedPlaylist() {
 
   gen.tracks.forEach((t, idx) => {
     const tr = document.createElement('tr');
-    const deltaText = idx === 0 ? 'Başlangıç' : `${t.deltaBpmFromPrev >= 0 ? '+' : ''}${t.deltaBpmFromPrev}`;
+    const deltaText = idx === 0 ? '' : `${t.deltaBpmFromPrev >= 0 ? '+' : ''}${t.deltaBpmFromPrev}`;
     const mColor = moodColor(t.matchedMood === 'custom' ? t.primaryMood : t.matchedMood);
     const mText = moodLabel(t.matchedMood === 'custom' ? t.primaryMood : t.matchedMood);
-
-    const wT = Math.round((t.scores?.tempo || 0) * 100);
-    const wM = Math.round((t.scores?.mood || 0) * 100);
-    const wA = Math.round((t.scores?.affinity || 0) * 100);
     const isClash = t.harmonicTransition === 'clash';
     const hasNext = idx < gen.tracks.length - 1;
 
@@ -748,42 +880,32 @@ function renderGeneratedPlaylist() {
       </td>
       <td data-label="Kaynak">
         <div class="src-badges">
-          ${t.isDiscovery ? `<span class="badge badge-discovery">✨ Keşif</span><button class="icon-btn" data-add-disc="${idx}" title="Kütüphaneye ekle">+Ekle</button>` : ''}
-          ${t.isLiked ? '<span class="badge badge-liked">♥ Sevilen</span>' : ''}
-          ${t.fromAlbum ? '<span class="badge badge-album">💿 Albüm</span>' : ''}
-          ${!t.isDiscovery && (t.playCount > 0 || t.topRank) ? `<span class="badge badge-top">🔥 ${t.topRank ? `#${t.topRank}` : `${t.playCount}x`}</span>` : ''}
+          ${sourceBadges(t)}
+          ${t.isDiscovery ? `<button class="icon-btn" data-add-disc="${idx}" title="Kütüphaneye ekle">+ Ekle</button>` : ''}
         </div>
       </td>
       <td data-label="Tempo">
         <div class="bpm-cell">
           <span class="bpm-pill">${t.effectiveBpm ?? t.bpm} BPM${t.harmonicMatched ? ` (${t.harmonicRatio}x)` : ''}</span>
-          <span class="delta-pill">${deltaText}</span>
+          ${deltaText ? `<span class="delta-pill">${deltaText}</span>` : ''}
         </div>
       </td>
-      <td data-label="Ton">
+      <td class="tempo-only" data-label="Ton">
         <span class="camelot-pill ${isClash ? 'clash' : ''}" title="Geçiş: ${t.harmonicTransition || 'start'}">${t.camelotCode || '—'} ${t.keyLabel && t.keyLabel !== '—' ? `• ${t.keyLabel}` : ''}</span>
       </td>
-      <td data-label="Ruh hali">
+      <td data-label="Ruh hâli">
         <span class="badge" style="border-color:${mColor}; color:${mColor}">${mText}</span>
       </td>
-      <td data-label="Skor">
-        <div class="score-mini">
-          <span>T:${wT} • R:${wM} • K:${wA}</span>
-          <div class="score-track">
-            <span style="width:${Math.max(4, wT * 0.65)}%; background:#16a34a"></span>
-            <span style="width:${Math.max(4, wM * 0.25)}%; background:#0284c7"></span>
-            <span style="width:${Math.max(4, wA * 0.10)}%; background:#d97706"></span>
-          </div>
-        </div>
-      </td>
+      <td class="cell-why" data-label="Neden">${whyText(t, idx)}</td>
       <td class="cell-actions">
         <div class="slot-actions">
-          <button class="icon-btn" data-preview="${idx}" title="Ön Dinle (Gerçek Müzik)">▶</button>
-          ${hasNext ? `<button class="icon-btn" data-crossfade="${idx}" title="Sonrakiyle Crossfade Geçişini Test Et">⇄</button>` : ''}
-          <button class="icon-btn" data-swap="${idx}" title="Bu parçayı benzeriyle değiştir">↻</button>
-          <button class="icon-btn" data-move="up" data-idx="${idx}" title="Yukarı">↑</button>
-          <button class="icon-btn" data-move="down" data-idx="${idx}" title="Aşağı">↓</button>
-          <button class="icon-btn" data-move="del" data-idx="${idx}" title="Çıkar">✕</button>
+          <button class="icon-btn" data-preview="${idx}" title="Ön dinle (30 sn)" aria-label="Ön dinle">▶</button>
+          ${hasNext ? `<button class="icon-btn tempo-only" data-crossfade="${idx}" title="Sonrakiyle crossfade geçişini dinle" aria-label="Crossfade">⇄</button>` : ''}
+          <button class="icon-btn" data-dislike="${idx}" title="Olmadı: değiştir ve bunu daha az öner" aria-label="Olmadı">👎</button>
+          <button class="icon-btn" data-swap="${idx}" title="Başka bir parçayla değiştir" aria-label="Değiştir">↻</button>
+          <button class="icon-btn" data-move="up" data-idx="${idx}" title="Yukarı" aria-label="Yukarı">↑</button>
+          <button class="icon-btn" data-move="down" data-idx="${idx}" title="Aşağı" aria-label="Aşağı">↓</button>
+          <button class="icon-btn" data-move="del" data-idx="${idx}" title="Listeden çıkar" aria-label="Çıkar">✕</button>
         </div>
       </td>
     `;
@@ -792,16 +914,13 @@ function renderGeneratedPlaylist() {
 
   tbody.querySelectorAll('[data-move]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-idx'));
-      const action = btn.getAttribute('data-move');
-      reorderGeneratedSlot(idx, action);
+      reorderGeneratedSlot(Number(btn.getAttribute('data-idx')), btn.getAttribute('data-move'));
     });
   });
 
   tbody.querySelectorAll('[data-preview]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-preview'));
-      const t = state.generated?.tracks?.[idx];
+      const t = state.generated?.tracks?.[Number(btn.getAttribute('data-preview'))];
       if (t) previewDeck.playSingle(t);
     });
   });
@@ -811,47 +930,74 @@ function renderGeneratedPlaylist() {
       const idx = Number(btn.getAttribute('data-crossfade'));
       const list = state.generated?.tracks || [];
       const cfSec = Number($('crossfadeSeconds')?.value) || 4;
-      if (list[idx] && list[idx + 1]) {
-        previewDeck.playCrossfade(list[idx], list[idx + 1], cfSec);
-      }
+      if (list[idx] && list[idx + 1]) previewDeck.playCrossfade(list[idx], list[idx + 1], cfSec);
     });
   });
 
   tbody.querySelectorAll('[data-swap]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const idx = Number(btn.getAttribute('data-swap'));
-      const list = state.generated?.tracks || [];
-      if (!list[idx]) return;
-      const payload = buildGeneratePayload();
-      payload.trackCount = 3;
-      payload.selectionMode = 'count';
-      payload.excludeTrackIds = list.map((t) => t.id);
-      payload.targetBpm = list[idx].effectiveBpm ?? list[idx].bpm;
-      payload.varietySeed = (state.config.varietySeed || 0) + idx + 1;
-      const alt = await api('/api/playlists/generate', { method: 'POST', body: JSON.stringify(payload) });
-      const replacement = alt.tracks?.find((cand) => !list.some((x) => x.id === cand.id));
-      if (!replacement) {
-        return showToast('Bu BPM aralığında değiştirecek başka parça bulunamadı.');
+      const replacement = await replaceSlot(Number(btn.getAttribute('data-swap')));
+      if (replacement) showToast(`Parça değiştirildi: ${replacement.name}`);
+    });
+  });
+
+  tbody.querySelectorAll('[data-dislike]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.getAttribute('data-dislike'));
+      const t = state.generated?.tracks?.[idx];
+      if (!t) return;
+      try {
+        const res = await api(`/api/library/tracks/${encodeURIComponent(t.id)}/dislike`, { method: 'POST' });
+        state.dislikes = res.dislikes || state.dislikes;
+        await replaceSlot(idx);
+        showToast(
+          res.count >= 2
+            ? `"${t.name}" artık önerilmeyecek. (Kütüphane'den geri alabilirsin.)`
+            : `"${t.name}" bundan sonra daha az önerilecek.`
+        );
+        renderLibraryTable();
+        renderDataQuality();
+      } catch (err) {
+        showToast(err.message);
       }
-      list[idx] = replacement;
-      reorderGeneratedSlot(idx, 'noop');
-      showToast(`Parça değiştirildi: ${replacement.name}`);
     });
   });
 
   tbody.querySelectorAll('[data-add-disc]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const idx = Number(btn.getAttribute('data-add-disc'));
-      const t = state.generated?.tracks?.[idx];
+      const t = state.generated?.tracks?.[Number(btn.getAttribute('data-add-disc'))];
       if (!t) return;
       await api('/api/library/tracks', { method: 'POST', body: JSON.stringify(t) });
       t.isDiscovery = false;
       t.isLiked = true;
       await refreshLibrary();
       renderGeneratedPlaylist();
-      showToast(`"${t.name}" kütüphanenize eklendi!`);
+      showToast(`"${t.name}" kütüphanene eklendi.`);
     });
   });
+}
+
+/** Replaces one slot with the best track not already on the list; returns the new track or null. */
+async function replaceSlot(idx) {
+  const list = state.generated?.tracks || [];
+  if (!list[idx]) return null;
+  const payload = buildGeneratePayload();
+  payload.trackCount = 3;
+  payload.selectionMode = 'count';
+  payload.excludeTrackIds = list.map((t) => t.id);
+  payload.targetBpm = list[idx].effectiveBpm ?? list[idx].bpm;
+  payload.varietySeed = (state.config.varietySeed || 0) + idx + 1;
+  const alt = await api('/api/playlists/generate', { method: 'POST', body: JSON.stringify(payload) });
+  const replacement = alt.tracks?.find((cand) => !list.some((x) => x.id === cand.id));
+  if (!replacement) {
+    list.splice(idx, 1);
+    reorderGeneratedSlot(idx, 'noop');
+    showToast('Yerine koyacak uygun parça bulunamadı; parça listeden çıkarıldı.');
+    return null;
+  }
+  list[idx] = replacement;
+  reorderGeneratedSlot(idx, 'noop');
+  return replacement;
 }
 
 function reorderGeneratedSlot(idx, action) {
@@ -864,26 +1010,28 @@ function reorderGeneratedSlot(idx, action) {
   } else if (action === 'del') {
     list.splice(idx, 1);
   }
-  // Recompute delta BPM and metrics locally
+  // Recompute the per-track BPM step and the list-level numbers shown in the KPIs.
   for (let i = 0; i < list.length; i += 1) {
     const cur = list[i].effectiveBpm ?? list[i].bpm;
     const prev = i > 0 ? (list[i - 1].effectiveBpm ?? list[i - 1].bpm) : cur;
     list[i].slotIndex = i;
     list[i].deltaBpmFromPrev = i === 0 ? 0 : Math.round((cur - prev) * 10) / 10;
   }
+  const m = state.generated.metrics;
   const bpms = list.map((t) => t.effectiveBpm ?? t.bpm);
+  m.trackCount = list.length;
   if (bpms.length > 0) {
-    const avg = bpms.reduce((s, b) => s + b, 0) / bpms.length;
-    const jumps = list.slice(1).map((t) => Math.abs(t.deltaBpmFromPrev || 0));
-    const avgJump = jumps.length ? jumps.reduce((s, j) => s + j, 0) / jumps.length : 0;
-    state.generated.metrics.trackCount = list.length;
-    state.generated.metrics.avgBpm = Math.round(avg * 10) / 10;
-    state.generated.metrics.minBpm = Math.round(Math.min(...bpms) * 10) / 10;
-    state.generated.metrics.maxBpm = Math.round(Math.max(...bpms) * 10) / 10;
-    state.generated.metrics.avgStepJumpBpm = Math.round(avgJump * 10) / 10;
-    state.generated.metrics.maxStepJumpBpm = jumps.length ? Math.round(Math.max(...jumps) * 10) / 10 : 0;
-    state.generated.metrics.beatMatchSmoothness = Math.round(100 * Math.exp(-((avgJump / 12) ** 2)));
-    state.generated.metrics.totalDurationMs = list.reduce((s, t) => s + (t.durationMs || 0), 0);
+    m.avgBpm = Math.round((bpms.reduce((s, b) => s + b, 0) / bpms.length) * 10) / 10;
+    m.minBpm = Math.round(Math.min(...bpms) * 10) / 10;
+    m.maxBpm = Math.round(Math.max(...bpms) * 10) / 10;
+    m.totalDurationMs = list.reduce((s, t) => s + (t.durationMs || 0), 0);
+    m.measuredShare = Math.round((list.filter((t) => !isEstimated(t)).length / list.length) * 100);
+    m.sourceBreakdown = {
+      liked: list.filter((t) => t.isLiked).length,
+      album: list.filter((t) => t.fromAlbum).length,
+      top: list.filter((t) => !t.isDiscovery && Number.isFinite(t.topRank)).length,
+      discovery: list.filter((t) => t.isDiscovery).length,
+    };
   }
   renderGeneratedPlaylist();
   if (state.analytics) renderQuadrantChart();
@@ -892,8 +1040,13 @@ function reorderGeneratedSlot(idx, action) {
 function renderCurveChart(gen) {
   const host = $('playlistCurveChart');
   const tracks = gen.tracks || [];
+  const hasTargets = (gen.slotTargets || []).length > 0;
+  $('legendTarget').classList.toggle('hidden', !hasTargets);
+  $('curveChartSub').textContent = hasTargets
+    ? 'Kesik çizgi hedef tempo eğrisi, yeşil çizgi parçaların BPM\'i, mavi çizgi enerjisi.'
+    : 'Yeşil çizgi parçaların sırayla BPM\'i, mavi çizgi enerjisi.';
   if (tracks.length === 0) {
-    host.innerHTML = '<p class="muted">Seçilen kriterlere uygun parça bulunamadı.</p>';
+    host.innerHTML = '<p class="muted">Seçilen ayarlara uyan parça bulunamadı.</p>';
     return;
   }
 
@@ -916,12 +1069,10 @@ function renderCurveChart(gen) {
   const xOfIdx = (i) => padL + (tracks.length === 1 ? plotW / 2 : (i / (tracks.length - 1)) * plotW);
 
   const actualPts = tracks.map((t, i) => `${xOfIdx(i)},${yOfBpm(t.effectiveBpm ?? t.bpm)}`).join(' ');
-  const targetPts = tracks
-    .map((t, i) => `${xOfIdx(i)},${yOfBpm(t.slotTargetBpm ?? gen.slotTargets?.[i] ?? t.bpm)}`)
-    .join(' ');
-  const energyPts = tracks
-    .map((t, i) => `${xOfIdx(i)},${padT + plotH - (t.energy ?? 0.5) * plotH}`)
-    .join(' ');
+  const targetPts = hasTargets
+    ? tracks.map((t, i) => `${xOfIdx(i)},${yOfBpm(t.slotTargetBpm ?? gen.slotTargets?.[i] ?? t.bpm)}`).join(' ')
+    : '';
+  const energyPts = tracks.map((t, i) => `${xOfIdx(i)},${padT + plotH - (t.energy ?? 0.5) * plotH}`).join(' ');
 
   const gridLines = [0, 0.5, 1]
     .map((ratio) => {
@@ -936,9 +1087,10 @@ function renderCurveChart(gen) {
     .map((t, i) => {
       const x = xOfIdx(i);
       const y = yOfBpm(t.effectiveBpm ?? t.bpm);
+      const est = isEstimated(t);
       return `<g>
-        <circle cx="${x}" cy="${y}" r="5" fill="#1ed760" stroke="#0b0f14" stroke-width="2">
-          <title>#${i + 1} ${escapeHtml(t.name)} — ${t.effectiveBpm ?? t.bpm} BPM</title>
+        <circle cx="${x}" cy="${y}" r="5" fill="${est ? '#0b0f14' : '#1ed760'}" stroke="${est ? '#1ed760' : '#0b0f14'}" stroke-width="2">
+          <title>#${i + 1} ${escapeHtml(t.name)} — ${t.effectiveBpm ?? t.bpm} BPM${est ? ' (tahmini)' : ''}</title>
         </circle>
         <text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8ea0b5" font-size="10">${i + 1}</text>
       </g>`;
@@ -949,83 +1101,36 @@ function renderCurveChart(gen) {
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">
       ${gridLines}
       <polyline fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-opacity="0.6" points="${energyPts}" />
-      <polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" points="${targetPts}" />
+      ${hasTargets ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" points="${targetPts}" />` : ''}
       <polyline fill="none" stroke="#1ed760" stroke-width="3" points="${actualPts}" />
       ${nodes}
     </svg>
   `;
 }
 
-function renderAnalytics() {
-  const a = state.analytics;
-  if (!a) return;
-  renderQuadrantChart();
-  renderHistogram(a.tempoHistogram || []);
-
-  const moodHost = $('moodBreakdownList');
-  moodHost.innerHTML = (a.moodDistribution || [])
-    .map(
-      (m) => `
-      <div class="bar-row">
-        <div class="bar-row-top">
-          <span>${state.lang === 'tr' ? m.labelTr : m.labelEn}</span>
-          <strong>${m.count} (${m.percent}%)</strong>
-        </div>
-        <div class="bar-track">
-          <div class="bar-fill" style="width:${m.percent}%; background:${m.color}"></div>
-        </div>
-      </div>`
-    )
-    .join('');
-
-  $('topArtistsList').innerHTML = (a.topArtists || [])
-    .map(
-      (ar) => `
-      <div class="compact-row">
-        <div><strong>${escapeHtml(ar.artist)}</strong> <span class="muted">(${ar.trackCount} parça)</span></div>
-        <div><span class="bpm-pill">${ar.avgBpm} BPM</span></div>
-      </div>`
-    )
-    .join('');
-
-  $('albumInsightsList').innerHTML = (a.albumInsights || [])
-    .map(
-      (al) => `
-      <div class="compact-row">
-        <div><strong>${escapeHtml(al.albumName)}</strong> <span class="muted">• ${escapeHtml(al.artist)}</span></div>
-        <div><span class="badge">${al.avgBpm} BPM (±${al.bpmSpan})</span></div>
-      </div>`
-    )
-    .join('');
-}
+// Map geometry shared by drawing and click-to-region.
+const MAP = { W: 920, H: 390, padL: 62, padR: 26, padT: 28, padB: 48, bpmLo: 58, bpmHi: 182 };
+MAP.plotW = MAP.W - MAP.padL - MAP.padR;
+MAP.plotH = MAP.H - MAP.padT - MAP.padB;
+const mapX = (bpm) => MAP.padL + ((Math.max(MAP.bpmLo, Math.min(MAP.bpmHi, bpm)) - MAP.bpmLo) / (MAP.bpmHi - MAP.bpmLo)) * MAP.plotW;
+const mapY = (val) => MAP.padT + MAP.plotH - Math.max(0, Math.min(1, val)) * MAP.plotH;
 
 function renderQuadrantChart() {
   const host = $('quadrantChart');
   const points = state.analytics?.scatterPoints || [];
   if (!points.length) {
-    host.innerHTML = '<p class="muted">Haritayı görmek için önce Spotify hesabınızı bağlayın veya demo kütüphaneyi yükleyin.</p>';
+    host.innerHTML = '<p class="muted">Haritayı görmek için önce Spotify hesabını bağla ya da demo kütüphaneyi yükle.</p>';
     return;
   }
-
-  const W = 920;
-  const H = 390;
-  const padL = 62;
-  const padR = 26;
-  const padT = 28;
-  const padB = 48;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-
-  const xOf = (bpm) => padL + ((Math.max(58, Math.min(182, bpm)) - 58) / (182 - 58)) * plotW;
-  const yOf = (val) => padT + plotH - Math.max(0, Math.min(1, val)) * plotH;
+  const { W, H, padL, padR, padT, padB, plotW, plotH } = MAP;
 
   const activeTracks = state.generated?.tracks || [];
   const activeMap = new Map(activeTracks.map((t, i) => [t.id, i + 1]));
-  const pathPts = activeTracks.map((t) => `${xOf(t.effectiveBpm ?? t.bpm)},${yOf(t.valence ?? 0.5)}`).join(' ');
+  const pathPts = activeTracks.map((t) => `${mapX(t.effectiveBpm ?? t.bpm)},${mapY(t.valence ?? 0.5)}`).join(' ');
 
   const gridBpm = [70, 90, 110, 125, 140, 160, 175]
     .map((b) => {
-      const x = xOf(b);
+      const x = mapX(b);
       return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#253244" stroke-dasharray="3 3" />
               <text x="${x}" y="${H - padB + 16}" text-anchor="middle" fill="#8ea0b5" font-size="11">${b}</text>`;
     })
@@ -1033,108 +1138,120 @@ function renderQuadrantChart() {
 
   const gridY = [0, 0.25, 0.5, 0.75, 1]
     .map((v) => {
-      const y = yOf(v);
+      const y = mapY(v);
       return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${v === 0.5 ? '#475569' : '#1e293b'}" stroke-dasharray="${v === 0.5 ? '5 4' : '2 3'}" />
               <text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#8ea0b5" font-size="10">${Math.round(v * 100)}%</text>`;
     })
     .join('');
 
-  const midX = xOf(115);
+  const r = state.config.region;
+  const regionRect = r
+    ? `<rect x="${mapX(r.bpmMin)}" y="${mapY(r.valenceMax)}" width="${mapX(r.bpmMax) - mapX(r.bpmMin)}" height="${mapY(r.valenceMin) - mapY(r.valenceMax)}"
+         fill="#1ed760" fill-opacity="0.08" stroke="#1ed760" stroke-dasharray="6 4" pointer-events="none" />`
+    : '';
+
   const dots = points
     .map((p) => {
-      const cx = xOf(p.bpm);
-      const cy = yOf(p.valence);
+      const cx = mapX(p.bpm);
+      const cy = mapY(p.valence);
       const slotNum = activeMap.get(p.id);
       const inList = Boolean(slotNum) && state.showPlaylistPath;
-      const r = inList ? 9 : 4.5;
+      const rad = inList ? 9 : 4.5;
+      // Guessed values are hollow: the map must not present them as measurements.
+      const fill = p.estimated && !inList ? 'none' : p.moodColor;
+      const stroke = inList ? '#ffffff' : p.estimated ? p.moodColor : '#0b0f14';
+      const tip = `${slotNum ? `[Liste #${slotNum}] ` : ''}${p.name} — ${p.artist} (${p.bpm} BPM • pozitiflik %${Math.round(p.valence * 100)} • ${moodLabel(p.primaryMood)}${p.estimated ? ' • tahmini' : ''})`;
       return `<g>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.moodColor}" fill-opacity="${inList ? 1 : 0.72}"
-          stroke="${inList ? '#ffffff' : '#0b0f14'}" stroke-width="${inList ? 2.2 : 1}"
-          data-tip="${slotNum ? `[Liste #${slotNum}] ` : ''}${escapeHtml(p.name)} — ${escapeHtml(p.artist)} (${p.bpm} BPM • Pozitiflik %${Math.round(p.valence * 100)} • ${moodLabel(p.primaryMood)})"></circle>
+        <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${fill}" fill-opacity="${inList ? 1 : 0.72}"
+          stroke="${stroke}" stroke-width="${inList ? 2.2 : 1.2}" data-tip="${escapeHtml(tip)}"></circle>
         ${inList ? `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" fill="#06110a" font-size="9.5" font-weight="800" pointer-events="none">${slotNum}</text>` : ''}
       </g>`;
     })
     .join('');
 
   host.innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="map-svg">
+      <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" data-plot="1" />
       ${gridBpm}
       ${gridY}
-      <line x1="${midX}" y1="${padT}" x2="${midX}" y2="${H - padB}" stroke="#475569" stroke-dasharray="5 4" />
-      <text x="${padL + 8}" y="${padT + 14}" fill="#64748b" font-size="11" font-weight="600">Sakin &amp; Aydınlık (Düşük BPM, Yüksek Pozitiflik)</text>
-      <text x="${W - padR - 8}" y="${padT + 14}" text-anchor="end" fill="#64748b" font-size="11" font-weight="600">Enerjik &amp; Mutlu (Yüksek BPM, Yüksek Pozitiflik)</text>
-      <text x="${padL + 8}" y="${H - padB - 8}" fill="#64748b" font-size="11" font-weight="600">Melankolik &amp; Sakin (Düşük BPM, Düşük Pozitiflik)</text>
-      <text x="${W - padR - 8}" y="${H - padB - 8}" text-anchor="end" fill="#64748b" font-size="11" font-weight="600">Karanlık &amp; Yoğun (Yüksek BPM, Düşük Pozitiflik)</text>
-      <text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700">TEMPO (BPM) — Yavaştan Hızlıya →</text>
-      <text x="16" y="${padT + plotH / 2}" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700" transform="rotate(-90 16 ${padT + plotH / 2})">RUH HALİ POZİTİFLİĞİ (%) ↑</text>
-      ${state.showPlaylistPath && activeTracks.length > 1 ? `<polyline fill="none" stroke="#ffffff" stroke-opacity="0.78" stroke-width="2" stroke-dasharray="6 4" points="${pathPts}" />` : ''}
+      ${regionRect}
+      <text x="${padL + 8}" y="${padT + 14}" fill="#64748b" font-size="11" font-weight="600" pointer-events="none">Sakin &amp; aydınlık</text>
+      <text x="${W - padR - 8}" y="${padT + 14}" text-anchor="end" fill="#64748b" font-size="11" font-weight="600" pointer-events="none">Enerjik &amp; mutlu</text>
+      <text x="${padL + 8}" y="${H - padB - 8}" fill="#64748b" font-size="11" font-weight="600" pointer-events="none">Melankolik &amp; sakin</text>
+      <text x="${W - padR - 8}" y="${H - padB - 8}" text-anchor="end" fill="#64748b" font-size="11" font-weight="600" pointer-events="none">Karanlık &amp; yoğun</text>
+      <text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700" pointer-events="none">TEMPO (BPM) →</text>
+      <text x="16" y="${padT + plotH / 2}" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="700" transform="rotate(-90 16 ${padT + plotH / 2})" pointer-events="none">POZİTİFLİK ↑</text>
+      ${state.showPlaylistPath && activeTracks.length > 1 ? `<polyline fill="none" stroke="#ffffff" stroke-opacity="0.78" stroke-width="2" stroke-dasharray="6 4" points="${pathPts}" pointer-events="none" />` : ''}
       ${dots}
     </svg>
   `;
 
-  // Touch screens never fire mouseenter, so a tap (click) shows the same detail.
+  const svg = host.querySelector('svg');
+  // Touch screens never fire mouseenter, so a tap (click) on a dot shows the same detail.
   host.querySelectorAll('circle[data-tip]').forEach((circle) => {
-    const show = () => {
+    const show = (e) => {
+      e?.stopPropagation?.();
       $('quadrantTooltip').textContent = circle.getAttribute('data-tip');
     };
     circle.addEventListener('mouseenter', show);
     circle.addEventListener('click', show);
   });
-}
 
-function renderHistogram(buckets) {
-  const host = $('tempoHistogramChart');
-  const W = 460;
-  const H = 220;
-  const padL = 28;
-  const padB = 28;
-  const padT = 16;
-  const maxVal = Math.max(1, ...buckets.map((b) => b.total));
-  const barW = (W - padL - 10) / Math.max(1, buckets.length);
-
-  const bars = buckets
-    .map((b, i) => {
-      const h = (b.total / maxVal) * (H - padB - padT);
-      const x = padL + i * barW + 3;
-      const y = H - padB - h;
-      return `<g>
-        <rect x="${x}" y="${y}" width="${Math.max(8, barW - 6)}" height="${h}" rx="4" fill="#1ed760" fill-opacity="0.82">
-          <title>${b.label} BPM: ${b.total} parça (♥ ${b.liked}, 💿 ${b.album}, 🔥 ${b.top})</title>
-        </rect>
-        <text x="${x + (barW - 6) / 2}" y="${H - 10}" text-anchor="middle" fill="#8ea0b5" font-size="9">${b.min}</text>
-      </g>`;
-    })
-    .join('');
-
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${bars}</svg>`;
+  // Tapping empty map space picks a ±10 BPM × ±15% positivity region and builds a list from it.
+  svg.addEventListener('click', (e) => {
+    if (e.target.closest('circle')) return;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    if (pt.x < padL || pt.x > W - padR || pt.y < padT || pt.y > H - padB) return;
+    const bpm = MAP.bpmLo + ((pt.x - padL) / plotW) * (MAP.bpmHi - MAP.bpmLo);
+    const val = (padT + plotH - pt.y) / plotH;
+    state.config.region = {
+      bpmMin: Math.round(bpm - 10),
+      bpmMax: Math.round(bpm + 10),
+      valenceMin: Math.max(0, Math.round((val - 0.15) * 100) / 100),
+      valenceMax: Math.min(1, Math.round((val + 0.15) * 100) / 100),
+    };
+    state.activeScenarioId = null;
+    renderScenarioPresets();
+    renderRegionPicked();
+    runGenerate().then(() => showToast(`Bölgeden liste: ${state.generated?.tracks?.length || 0} parça`));
+  });
 }
 
 function renderLibraryTable() {
-  const q = $('libSearch').value.trim().toLowerCase();
-  const src = $('libSourceFilter').value;
+  const q = $('libSearch').value.trim().toLocaleLowerCase('tr');
+  const show = $('libSourceFilter').value;
   const mood = $('libMoodFilter').value;
+  const moodById = new Map((state.analytics?.scatterPoints || []).map((p) => [p.id, p.primaryMood]));
 
   const filtered = state.tracks.filter((t) => {
-    if (src === 'liked' && !t.isLiked) return false;
-    if (src === 'album' && !t.fromAlbum) return false;
-    if (src === 'top' && !(t.playCount > 0 || t.topRank)) return false;
+    if (show === 'liked' && !t.isLiked) return false;
+    if (show === 'album' && !t.fromAlbum) return false;
+    if (show === 'top' && !(Number.isFinite(t.topRank) || t.playCount > 0)) return false;
+    if (show === 'estimated' && !isEstimated(t)) return false;
+    if (show === 'nogenre' && (t.genres || []).length > 0) return false;
+    if (show === 'disliked' && !(state.dislikes[t.id] > 0)) return false;
     if (q) {
-      const hay = `${t.name} ${(t.artists || []).join(' ')} ${t.albumName || ''}`.toLowerCase();
+      const hay = `${t.name} ${(t.artists || []).join(' ')} ${t.albumName || ''}`.toLocaleLowerCase('tr');
       if (!hay.includes(q)) return false;
     }
-    if (mood !== 'all') {
-      const sp = state.analytics?.scatterPoints?.find((p) => p.id === t.id);
-      if (sp && sp.primaryMood !== mood) return false;
-    }
+    if (mood !== 'all' && moodById.get(t.id) !== mood) return false;
     return true;
   });
 
+  const LIMIT = 150;
   const tbody = $('libraryTracksBody');
   tbody.innerHTML = filtered
-    .slice(0, 150)
+    .slice(0, LIMIT)
     .map((t) => {
-      const sp = state.analytics?.scatterPoints?.find((p) => p.id === t.id);
-      const pm = sp?.primaryMood || 'groove';
+      const pm = moodById.get(t.id) || 'groove';
+      const dislikeCount = state.dislikes[t.id] || 0;
+      const dataBadge = t.manualOverride
+        ? '<span class="badge">Manuel</span>'
+        : isEstimated(t)
+          ? '<span class="badge badge-warn" title="Ölçülemedi; addan tahmin edildi">⚠ Tahmini</span>'
+          : `<span class="badge">${escapeHtml(t.featureSource)}</span>`;
       return `
       <tr>
         <td class="cell-title cell-title-wide">
@@ -1144,24 +1261,38 @@ function renderLibraryTable() {
           </div>
         </td>
         <td data-label="Albüm">${escapeHtml(t.albumName || '—')}</td>
-        <td data-label="Kaynak">
-          <div class="src-badges">
-            ${t.isLiked ? '<span class="badge badge-liked">♥</span>' : ''}
-            ${t.fromAlbum ? '<span class="badge badge-album">💿</span>' : ''}
-            ${t.playCount > 0 ? `<span class="badge badge-top">🔥 ${t.playCount}</span>` : ''}
+        <td data-label="Kaynak"><div class="src-badges">${sourceBadges(t, { compact: true })}</div></td>
+        <td data-label="BPM"><span class="bpm-pill">${Math.round(t.bpm * 10) / 10}</span></td>
+        <td data-label="Ruh hâli"><span class="badge" style="color:${moodColor(pm)}">${moodLabel(pm)}</span></td>
+        <td data-label="Valence / Enerji">${Math.round((t.valence ?? 0.5) * 100)}% / ${Math.round((t.energy ?? 0.5) * 100)}%</td>
+        <td data-label="Veri"><div class="src-badges">${dataBadge}${(t.genres || []).length === 0 ? '<span class="badge" title="Tür bilgisi yok">türsüz</span>' : ''}</div></td>
+        <td class="cell-actions">
+          <div class="slot-actions">
+            <button class="icon-btn" data-edit-track="${escapeHtml(t.id)}">Düzenle</button>
+            ${dislikeCount > 0 ? `<button class="icon-btn" data-undislike="${escapeHtml(t.id)}" title="'Olmadı' işaretini kaldır">👎 ${dislikeCount} • geri al</button>` : ''}
           </div>
         </td>
-        <td data-label="BPM"><span class="bpm-pill">${Math.round(t.bpm * 10) / 10}</span></td>
-        <td data-label="Ruh hali"><span class="badge" style="color:${moodColor(pm)}">${moodLabel(pm)}</span></td>
-        <td data-label="Valence / Enerji">${Math.round((t.valence ?? 0.5) * 100)}% / ${Math.round((t.energy ?? 0.5) * 100)}%</td>
-        <td data-label="Veri kaynağı"><span class="badge">${t.manualOverride ? 'Manuel' : t.featureSource}</span></td>
-        <td class="cell-actions"><button class="icon-btn" data-edit-track="${escapeHtml(t.id)}">BPM Düzenle</button></td>
       </tr>`;
     })
     .join('');
 
+  const more = $('libraryMore');
+  more.classList.toggle('hidden', filtered.length <= LIMIT);
+  more.textContent = `${filtered.length} parçadan ilk ${LIMIT} gösteriliyor; aramayla daralt.`;
+
   tbody.querySelectorAll('[data-edit-track]').forEach((btn) => {
     btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-edit-track')));
+  });
+  tbody.querySelectorAll('[data-undislike]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const res = await api(`/api/library/tracks/${encodeURIComponent(btn.getAttribute('data-undislike'))}/dislike`, {
+        method: 'DELETE',
+      });
+      state.dislikes = res.dislikes || {};
+      renderLibraryTable();
+      renderDataQuality();
+      showToast('Tekrar önerilebilir.');
+    });
   });
 }
 
@@ -1178,7 +1309,7 @@ function renderSavedPlaylists() {
       (pl) => `
       <div class="saved-item">
         <div class="saved-item-title">${escapeHtml(pl.name)}</div>
-        <div class="saved-item-meta">${pl.tracks?.length || 0} parça • Ort. ${pl.metrics?.avgBpm || '—'} BPM • Uyum ${pl.metrics?.moodCohesion || '—'}%</div>
+        <div class="saved-item-meta">${pl.tracks?.length || 0} parça • ${formatDuration(pl.metrics?.totalDurationMs)} • Ruh hâli uyumu ${pl.metrics?.moodCohesion ?? '—'}%</div>
         <div class="btn-row">
           <button class="btn btn-secondary btn-sm" data-load-pl="${pl.id}">Yükle</button>
           <a class="btn btn-ghost btn-sm" href="/api/playlists/${encodeURIComponent(pl.id)}/export?format=csv">CSV</a>
@@ -1192,10 +1323,13 @@ function renderSavedPlaylists() {
     btn.addEventListener('click', () => {
       const pl = state.savedPlaylists.find((p) => p.id === btn.getAttribute('data-load-pl'));
       if (!pl) return;
+      const tempoList = pl.config?.priority === 'tempo';
       state.generated = {
         tracks: pl.tracks,
         metrics: pl.metrics,
-        slotTargets: pl.tracks.map((t) => t.slotTargetBpm || t.bpm),
+        appliedConfig: pl.config || {},
+        // Only tempo-mode lists have a target curve; older saves without priority were tempo-first.
+        slotTargets: tempoList || !pl.config?.priority ? pl.tracks.map((t) => t.slotTargetBpm || t.bpm) : [],
         candidatePoolCount: pl.tracks.length,
         tempoPoolCount: pl.tracks.length,
       };
@@ -1237,69 +1371,38 @@ function syncModalReadouts() {
   $('editAcousticRead').textContent = $('editAcoustic').value;
 }
 
-function renderListeningCalendar() {
-  const cal = state.listeningCalendar;
-  const todHost = $('timeOfDayGrid');
-  const gridHost = $('moodCalendarGrid');
-  if (!cal || !todHost || !gridHost) return;
-
-  $('calendarSummaryBadge').textContent = `${cal.totalEvents} dinleme • ${cal.totalMinutes} dk`;
-
-  todHost.innerHTML = (cal.timeOfDay || [])
-    .map((b) => {
-      const moodName = b.dominantMood
-        ? state.lang === 'tr'
-          ? b.dominantMood.labelTr
-          : b.dominantMood.labelEn
-        : '—';
-      return `
-      <div class="tod-card">
-        <div class="tod-title">${state.lang === 'tr' ? b.labelTr : b.labelEn}</div>
-        <div class="tod-bpm">${b.avgBpm || '—'} BPM</div>
-        <div><span class="badge" style="color:${b.moodColor}; border-color:${b.moodColor}">${moodName}</span></div>
-        <div class="muted">${b.eventCount} parça • ${b.minutes} dk</div>
-        ${
-          b.avgBpm > 0
-            ? `<button class="btn btn-secondary btn-sm" data-tod-bpm="${Math.round(b.avgBpm)}" data-tod-mood="${b.dominantMood?.id || ''}">Bu Saate Göre Liste Kur</button>`
-            : ''
-        }
-      </div>`;
-    })
-    .join('');
-
-  todHost.querySelectorAll('[data-tod-bpm]').forEach((btn) => {
+function renderDataQuality() {
+  const q = state.analytics?.dataQuality;
+  const host = $('qualityGrid');
+  if (!q || !host) return;
+  if (q.total === 0) {
+    $('qualitySummary').textContent = '';
+    host.innerHTML = '<p class="muted">Kütüphane boş.</p>';
+    return;
+  }
+  const pct = (n) => Math.round((n / q.total) * 100);
+  const dislikedCount = Object.values(state.dislikes || {}).filter((n) => n > 0).length;
+  $('qualitySummary').textContent = `${q.total} parça`;
+  const item = (value, label, hint, filter, tone = '') => `
+    <button type="button" class="quality-item ${tone}" ${filter ? `data-quality-filter="${filter}"` : 'disabled'}>
+      <strong>${value}</strong>
+      <span>${label}</span>
+      <small>${hint}</small>
+    </button>`;
+  host.innerHTML = [
+    item(`%${pct(q.measured + q.manual)}`, 'Ölçülmüş', `${q.measured + q.manual} parça: tempo ve ruh hâli gerçek veriden`, null, 'good'),
+    item(q.estimated, 'Tahmini', `%${pct(q.estimated)}: tempo, ruh hâli ve ton addan tahmin`, 'estimated', q.estimated ? 'warn' : ''),
+    item(q.noGenre, 'Türü bilinmeyen', `%${pct(q.noGenre)}: tür filtresi bunlarda çalışmaz`, 'nogenre', q.noGenre ? 'warn' : ''),
+    item(q.languageGuessed, 'Dili tahmin edilen', 'Ne tür ne ad ne sanatçı Türkçe/yabancı ipucu veriyor', null, ''),
+    item(dislikedCount, '"Olmadı" dediklerin', 'Daha az ya da hiç önerilmiyor', 'disliked', ''),
+  ].join('');
+  host.querySelectorAll('[data-quality-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const bpm = Number(btn.getAttribute('data-tod-bpm'));
-      const moodId = btn.getAttribute('data-tod-mood');
-      state.activeScenarioId = null;
-      state.config.tempoCurve = 'steady';
-      state.config.targetBpm = bpm;
-      state.config.toleranceBpm = 8;
-      state.config.moodIds = moodId ? [moodId] : [];
-      $('steadyBpmControls').classList.remove('hidden');
-      $('rangeBpmControls').classList.add('hidden');
-      $('targetBpm').value = bpm;
-      $('targetBpmVal').textContent = bpm;
-      renderScenarioPresets();
-      renderCurveSelector();
-      renderMoodGrid();
-      document.querySelector('.nav-tab[data-tab="studio"]').click();
-      runGenerate();
-      showToast(`Saat dilimi profili uygulandı: ${bpm} BPM`);
+      $('libSourceFilter').value = btn.dataset.qualityFilter;
+      renderLibraryTable();
+      document.querySelector('#tab-library .library-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
-
-  gridHost.innerHTML = (cal.calendarDays || [])
-    .map((d) => {
-      const shortDate = d.date.slice(5);
-      const mLabel = d.dominantMood ? d.dominantMood.labelTr : '—';
-      return `
-      <div class="cal-day" style="background:${d.moodColor}" title="${d.date}: ${mLabel} • Ort. ${d.avgBpm} BPM (${d.minutes} dk)">
-        <span>${shortDate}</span>
-        <small>${Math.round(d.avgBpm)}</small>
-      </div>`;
-    })
-    .join('');
 }
 
 async function refreshLibrary() {
@@ -1308,11 +1411,12 @@ async function refreshLibrary() {
   state.tracks = data.tracks;
   state.albums = data.albums;
   state.analytics = data.analytics;
-  state.listeningCalendar = data.listeningCalendar || null;
+  state.dislikes = data.dislikes || {};
   updateLibraryBadge();
-  renderAnalytics();
-  renderListeningCalendar();
+  renderQuadrantChart();
+  renderDataQuality();
   renderLibraryTable();
+  renderSeedPicked();
 }
 
 async function refreshSavedPlaylists() {
@@ -1413,25 +1517,67 @@ function bindEvents() {
   $('selectionModeGroup').querySelectorAll('button').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.config.selectionMode = btn.dataset.selmode;
-      const isDur = state.config.selectionMode === 'duration';
-      $('trackCountWrap').classList.toggle('hidden', isDur);
-      $('durationWrap').classList.toggle('hidden', !isDur);
-      $('selectionModeGroup').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+      syncControlsFromConfig();
       runGenerate();
     });
   });
 
   $('targetDurationMinutes').addEventListener('change', (e) => {
     state.config.targetDurationMinutes = Math.max(15, Math.min(180, Number(e.target.value) || 45));
+    syncControlsFromConfig();
     runGenerate();
   });
 
   $('discoveryRatio').addEventListener('input', (e) => {
-    const pct = Number(e.target.value);
-    state.config.discoveryRatio = pct / 100;
-    $('discoveryRatioVal').textContent = pct;
+    state.config.discoveryRatio = Number(e.target.value) / 100;
+    updateDiscoveryLabel();
   });
-  $('discoveryRatio').addEventListener('change', runGenerate);
+  $('discoveryRatio').addEventListener('change', () => runGenerate());
+
+  $('tempoPriorityToggle').addEventListener('change', (e) => {
+    state.config.priority = e.target.checked ? 'tempo' : 'mood';
+    state.activeScenarioId = null;
+    syncControlsFromConfig();
+    renderScenarioPresets();
+    runGenerate();
+  });
+
+  $('durationGroup').querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.config.selectionMode = 'duration';
+      state.config.targetDurationMinutes = Number(btn.dataset.minutes);
+      syncControlsFromConfig();
+      runGenerate();
+    });
+  });
+
+  $('seedSearch').addEventListener('input', renderSeedResults);
+  $('seedSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      $('seedSearch').value = '';
+      renderSeedResults();
+    }
+  });
+  $('seedResults').addEventListener('click', (e) => {
+    const opt = e.target.closest('[data-seed]');
+    if (opt) setSeed(opt.dataset.seed);
+  });
+  $('seedClearBtn').addEventListener('click', () => {
+    state.config.seedTrackId = null;
+    renderSeedPicked();
+    runGenerate();
+  });
+
+  $('regionClearBtn').addEventListener('click', () => {
+    state.config.region = null;
+    renderRegionPicked();
+    runGenerate();
+  });
+
+  $('onlyMeasuredFeatures').addEventListener('change', (e) => {
+    state.config.onlyMeasuredFeatures = e.target.checked;
+    runGenerate();
+  });
 
   $('discoverySeedSource').addEventListener('change', (e) => {
     state.config.discoverySeedSource = e.target.value;
@@ -1612,7 +1758,7 @@ function bindEvents() {
       const res = await api('/api/playlists/push-spotify', {
         method: 'POST',
         body: JSON.stringify({
-          name: $('playlistNameInput').value.trim() || 'SpotiList Tempo Mix',
+          name: $('playlistNameInput').value.trim() || 'SpotiList Mix',
           tracks: state.generated.tracks,
         }),
       });
@@ -1655,6 +1801,7 @@ function bindEvents() {
     showToast('ReccoBeats üzerinden BPM bilgileri sorgulanıyor...');
     const res = await api('/api/library/enrich', { method: 'POST' });
     await refreshLibrary();
+    await runGenerate();
     showToast(`Tamamlandı: ${res.stats.measuredCount} ölçülmüş, ${res.stats.estimatedCount} tahmini.`);
   });
 
@@ -1793,7 +1940,7 @@ async function init() {
   state.meta = await api('/api/meta');
   bindEvents();
   applyTranslations();
-  updatePriorityBar();
+  syncControlsFromConfig();
   await loadUserData();
 
   const params = new URLSearchParams(window.location.search);

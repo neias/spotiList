@@ -9,7 +9,6 @@ import { SCENARIO_PRESETS } from '../src/domain/scenarios.js';
 import { createAppServer } from '../src/server.js';
 import { getDiscoveryCandidates } from '../src/services/discoveryService.js';
 import { importFromSpotifyJson } from '../src/services/importers.js';
-import { buildListeningCalendar } from '../src/services/listeningCalendarService.js';
 
 function createTestClient(requestHandler) {
   return async function callApi(method, path, body = null) {
@@ -69,6 +68,7 @@ test('Feature 1: Camelot Wheel converts musical keys accurately and boosts harmo
 
   const { tracks } = getDemoLibrary();
   const gen = generatePlaylist(tracks, {
+    priority: 'tempo',
     targetBpm: 122,
     toleranceBpm: 6,
     tempoCurve: 'steady',
@@ -103,6 +103,7 @@ test('Feature 3: Out-of-library discovery injects tempo-valid discovery tracks a
   try {
     const gen = (
       await callApi('POST', '/api/playlists/generate', {
+        priority: 'tempo',
         targetBpm: 122,
         toleranceBpm: 8,
         tempoCurve: 'steady',
@@ -127,20 +128,14 @@ test('Feature 3: Out-of-library discovery injects tempo-valid discovery tracks a
   }
 });
 
-test('Feature 4 & 5: Crossfade preview deck module is served and Listening History Mood Calendar analyzes time blocks', async () => {
+test('Feature 4: Crossfade preview deck module is served; streaming-history import keeps real play counts', async () => {
   const imported = importFromSpotifyJson([
     { artistName: 'Kalben', trackName: 'Sadece', msPlayed: 220000, endTime: '2026-11-20 08:15' },
-    { artistName: 'Daft Punk', trackName: 'Get Lucky', msPlayed: 240000, endTime: '2026-11-20 20:30' },
+    { artistName: 'Kalben', trackName: 'Sadece', msPlayed: 220000, endTime: '2026-11-21 08:15' },
     { artistName: 'Jakuzi', trackName: 'Koca Bir Saçmalık', msPlayed: 210000, endTime: '2026-11-20 23:45' },
   ]);
   assert.equal(imported.listeningEvents.length, 3);
-
-  const cal = buildListeningCalendar(imported.listeningEvents, imported.tracks);
-  assert.equal(cal.totalEvents, 3);
-  assert.equal(cal.timeOfDay.find((b) => b.id === 'morning').eventCount, 1);
-  assert.equal(cal.timeOfDay.find((b) => b.id === 'evening').eventCount, 1);
-  assert.equal(cal.timeOfDay.find((b) => b.id === 'night').eventCount, 1);
-  assert.equal(cal.calendarDays.length, 1);
+  assert.equal(imported.tracks.find((t) => t.name === 'Sadece').playCount, 2);
 
   const { store, requestHandler } = createAppServer({ dbPath: ':memory:', seedDemoIfEmpty: true });
   const callApi = createTestClient(requestHandler);
@@ -150,9 +145,7 @@ test('Feature 4 & 5: Crossfade preview deck module is served and Listening Histo
     assert.ok(previewJs.text.includes('CrossfadePreviewDeck'));
 
     const lib = (await callApi('GET', '/api/library')).json();
-    assert.ok(lib.listeningCalendar.totalEvents > 100);
-    assert.equal(lib.listeningCalendar.timeOfDay.length, 4);
-    assert.ok(lib.listeningCalendar.calendarDays.length >= 20);
+    assert.equal(lib.listeningCalendar, undefined, 'the 50-play listening calendar was removed');
 
     const discList = await getDiscoveryCandidates(lib.tracks, { fetchImpl: async () => new Response('{}', { status: 500 }) });
     assert.ok(discList.length >= 15);

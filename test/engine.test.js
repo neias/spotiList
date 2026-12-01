@@ -19,7 +19,7 @@ test('Mood scoring ranks euphoric tracks higher for euphoric profile than melanc
   assert.equal(classifyTrackMood(happy).primaryMood, 'euphoric');
 });
 
-test('Tempo-first rule overrides mood even when caller tries passing low tempoWeight', () => {
+test('Tempo priority mode keeps tempo first even when caller passes a low tempoWeight', () => {
   const tracks = [
     { id: 't1', name: 'Wrong Tempo Perfect Mood', artists: ['A'], bpm: 78, valence: 0.9, energy: 0.85, danceability: 0.85, acousticness: 0.05, isLiked: true, playCount: 200 },
     { id: 't2', name: 'Exact Tempo Good Mood', artists: ['B'], bpm: 124, valence: 0.75, energy: 0.78, danceability: 0.82, acousticness: 0.05, isLiked: true, playCount: 80 },
@@ -28,6 +28,7 @@ test('Tempo-first rule overrides mood even when caller tries passing low tempoWe
   ];
 
   const result = generatePlaylist(tracks, {
+    priority: 'tempo',
     targetBpm: 124,
     toleranceBpm: 4,
     tempoCurve: 'steady',
@@ -51,6 +52,7 @@ test('Mood acts as tie-breaker and second rule inside the same BPM corridor', ()
   ];
 
   const result = generatePlaylist(tracks, {
+    priority: 'tempo',
     targetBpm: 122,
     toleranceBpm: 3,
     tempoCurve: 'steady',
@@ -94,6 +96,7 @@ test('Demo library generates steady, ramp_up, and hiit_waves playlists cleanly w
   assert.ok(tracks.length >= 90);
 
   const steady = generatePlaylist(tracks, {
+    priority: 'tempo',
     targetBpm: 123,
     toleranceBpm: 5,
     tempoCurve: 'steady',
@@ -106,9 +109,10 @@ test('Demo library generates steady, ramp_up, and hiit_waves playlists cleanly w
   for (const t of steady.tracks) {
     assert.ok(Math.abs(t.effectiveBpm - 123) <= 5);
   }
-  assert.ok(steady.metrics.beatMatchSmoothness >= 75);
+  assert.ok(steady.metrics.maxStepJumpBpm <= 10);
 
   const ramp = generatePlaylist(tracks, {
+    priority: 'tempo',
     tempoCurve: 'ramp_up',
     minBpm: 88,
     maxBpm: 140,

@@ -11,12 +11,11 @@ import { createDatabase } from './db/database.js';
 import { GENRE_CATEGORIES } from './domain/genres.js';
 import { MOOD_PROFILES } from './domain/moods.js';
 import { TEMPO_CURVES, generatePlaylist } from './domain/playlistEngine.js';
-import { SCENARIO_PRESETS } from './domain/scenarios.js';
+import { SCENARIO_PRESETS, upgradeStoredScenarios } from './domain/scenarios.js';
 import { analyzeLibrary } from './services/analyticsService.js';
 import { enrichTracksAudioFeatures } from './services/audioFeaturesService.js';
 import { getDiscoveryCandidates } from './services/discoveryService.js';
 import { exportPlaylistAs, importFromCsv, importFromSpotifyJson } from './services/importers.js';
-import { buildListeningCalendar } from './services/listeningCalendarService.js';
 import { resolveRealAudioPreview } from './services/previewResolver.js';
 import {
   buildSpotifyAuthUrl,
@@ -134,7 +133,7 @@ function sessionCookie(req, token, maxAgeSec) {
 /**
  * multiUser=false: single shared SQLite file (local single-user mode, tests).
  * multiUser=true : accounts in <dataDir>/auth.db, one SQLite file per user in
- *                  <dataDir>/users/<id>.db — users can never see each other's data.
+ *                  <dataDir>/users/<id>.db â€” users can never see each other's data.
  */
 export function createAppServer({
   dbPath = join(process.cwd(), 'data', 'spotilist.db'),
@@ -234,16 +233,16 @@ export function createAppServer({
     if ((pathname === '/api/account/register' || pathname === '/api/account/login') && method === 'POST') {
       if (!multiUser) return sendJson(res, 404, { error: 'Not available.' });
       if (!checkAuthRateLimit(req)) {
-        return sendJson(res, 429, { error: 'Çok fazla deneme. Biraz sonra tekrar dene.', code: 'RATE_LIMITED' });
+        return sendJson(res, 429, { error: 'Ã‡ok fazla deneme. Biraz sonra tekrar dene.', code: 'RATE_LIMITED' });
       }
       const body = await readJsonBody(req);
       let user;
       if (pathname === '/api/account/register') {
         if (registration === 'closed') {
-          return sendJson(res, 403, { error: 'Yeni kayıt şu an kapalı.', code: 'REGISTRATION_CLOSED' });
+          return sendJson(res, 403, { error: 'Yeni kayÄ±t ÅŸu an kapalÄ±.', code: 'REGISTRATION_CLOSED' });
         }
         if (registration === 'invite' && (!inviteCode || String(body.inviteCode || '') !== inviteCode)) {
-          return sendJson(res, 403, { error: 'Davet kodu geçersiz.', code: 'INVALID_INVITE' });
+          return sendJson(res, 403, { error: 'Davet kodu geÃ§ersiz.', code: 'INVALID_INVITE' });
         }
         const isFirstUser = auth.countUsers() === 0;
         user = auth.register(body.username, body.password);
@@ -315,13 +314,13 @@ export function createAppServer({
             res.end();
             return;
           }
-          return sendJson(res, 401, { error: 'Giriş yapmalısın.', code: 'AUTH_REQUIRED' });
+          return sendJson(res, 401, { error: 'GiriÅŸ yapmalÄ±sÄ±n.', code: 'AUTH_REQUIRED' });
         }
         store = getUserStore(user.id);
       }
       const getValidSpotifyToken = () => getValidSpotifyTokenFor(store);
 
-      // --- Öneriler ve fikirler (feedback) ---
+      // --- Ã–neriler ve fikirler (feedback) ---
       if (pathname === '/api/feedback' && method === 'GET') {
         const username = user?.username || 'local';
         return sendJson(res, 200, { items: feedback.listForUser(username), isAdmin: isAdmin(user) });
@@ -354,12 +353,12 @@ export function createAppServer({
           moods: Object.values(MOOD_PROFILES),
           tempoCurves: Object.values(TEMPO_CURVES),
           genres: GENRE_CATEGORIES,
-          scenarios: store.getScenarios(SCENARIO_PRESETS),
+          scenarios: upgradeStoredScenarios(store.getScenarios(SCENARIO_PRESETS)),
         });
       }
 
       if (pathname === '/api/scenarios' && method === 'GET') {
-        return sendJson(res, 200, { scenarios: store.getScenarios(SCENARIO_PRESETS) });
+        return sendJson(res, 200, { scenarios: upgradeStoredScenarios(store.getScenarios(SCENARIO_PRESETS)) });
       }
 
       if (pathname === '/api/scenarios' && method === 'POST') {
@@ -368,7 +367,7 @@ export function createAppServer({
           return sendJson(res, 400, { error: 'Scenario name is required.' });
         }
         const result = store.addScenario(body, SCENARIO_PRESETS);
-        return sendJson(res, 201, result);
+        return sendJson(res, 201, { ...result, scenarios: upgradeStoredScenarios(result.scenarios) });
       }
 
       if (pathname === '/api/scenarios/reset' && method === 'POST') {
@@ -379,7 +378,10 @@ export function createAppServer({
       if (scenarioIdMatch && method === 'DELETE') {
         const id = decodeURIComponent(scenarioIdMatch[1]);
         const result = store.deleteScenario(id, SCENARIO_PRESETS);
-        return sendJson(res, result.deleted ? 200 : 404, result);
+        return sendJson(res, result.deleted ? 200 : 404, {
+          ...result,
+          scenarios: upgradeStoredScenarios(result.scenarios),
+        });
       }
 
       if (pathname === '/api/preview/resolve' && method === 'GET') {
@@ -405,15 +407,12 @@ export function createAppServer({
       if (pathname === '/api/library' && method === 'GET') {
         const tracks = store.getAllTracks();
         const albums = store.getAllAlbums();
-        const events = store.getListeningEvents();
-        const analytics = analyzeLibrary(tracks, albums);
-        const listeningCalendar = buildListeningCalendar(events, tracks);
         return sendJson(res, 200, {
           libraryMode: tracks.length === 0 ? 'empty' : store.getSetting('libraryMode', 'demo'),
           tracks,
           albums,
-          analytics,
-          listeningCalendar,
+          analytics: analyzeLibrary(tracks),
+          dislikes: store.getSetting('trackDislikes', {}),
         });
       }
 
@@ -424,8 +423,7 @@ export function createAppServer({
           libraryMode: 'empty',
           tracks: [],
           albums: [],
-          analytics: analyzeLibrary([], []),
-          listeningCalendar: buildListeningCalendar([], []),
+          analytics: analyzeLibrary([]),
         });
       }
 
@@ -443,13 +441,11 @@ export function createAppServer({
         store.setSetting('libraryMode', 'demo');
         const tracks = store.getAllTracks();
         const albums = store.getAllAlbums();
-        const events = store.getListeningEvents();
         return sendJson(res, 200, {
           libraryMode: 'demo',
           tracks,
           albums,
-          analytics: analyzeLibrary(tracks, albums),
-          listeningCalendar: buildListeningCalendar(events, tracks),
+          analytics: analyzeLibrary(tracks),
         });
       }
 
@@ -477,7 +473,7 @@ export function createAppServer({
           importedTracks: parsed.tracks.length,
           importedAlbums: parsed.albums.length,
           libraryMode: 'imported',
-          analytics: analyzeLibrary(tracks, albums),
+          analytics: analyzeLibrary(tracks),
           tracks,
           albums,
         });
@@ -493,8 +489,22 @@ export function createAppServer({
         return sendJson(res, 200, {
           stats: result.stats,
           tracks: updatedTracks,
-          analytics: analyzeLibrary(updatedTracks, albums),
+          analytics: analyzeLibrary(updatedTracks),
         });
+      }
+
+      // "Didn't fit" feedback: one rejection demotes the track, the second removes it from future lists.
+      const dislikeMatch = pathname.match(/^\/api\/library\/tracks\/([^/]+)\/dislike$/);
+      if (dislikeMatch && (method === 'POST' || method === 'DELETE')) {
+        const trackId = decodeURIComponent(dislikeMatch[1]);
+        const dislikes = { ...store.getSetting('trackDislikes', {}) };
+        if (method === 'DELETE') {
+          delete dislikes[trackId];
+        } else {
+          dislikes[trackId] = Math.min(9, (Number(dislikes[trackId]) || 0) + 1);
+        }
+        store.setSetting('trackDislikes', dislikes);
+        return sendJson(res, 200, { trackId, count: dislikes[trackId] || 0, dislikes });
       }
 
       const trackPatchMatch = pathname.match(/^\/api\/library\/tracks\/([^/]+)$/);
@@ -509,7 +519,7 @@ export function createAppServer({
         const albums = store.getAllAlbums();
         return sendJson(res, 200, {
           track: updated,
-          analytics: analyzeLibrary(tracks, albums),
+          analytics: analyzeLibrary(tracks),
         });
       }
 
@@ -520,12 +530,15 @@ export function createAppServer({
         if (Number(options.discoveryRatio) > 0) {
           discoveryTracks = await getDiscoveryCandidates(tracks, {
             seedSource: options.discoverySeedSource || 'mixed',
-            targetBpm: Number(options.targetBpm) || 120,
+            targetBpm: options.priority === 'tempo' ? Number(options.targetBpm) || 120 : null,
+            seedTrackId: options.seedTrackId || null,
             varietySeed: Number(options.varietySeed) || 0,
             fetchImpl,
           });
         }
-        const generated = generatePlaylist(tracks, { ...options, discoveryTracks });
+        // Rejections are learned per user and always come from the store, never from the request.
+        const dislikes = store.getSetting('trackDislikes', {});
+        const generated = generatePlaylist(tracks, { ...options, discoveryTracks, dislikes });
         return sendJson(res, 200, generated);
       }
 
@@ -683,24 +696,20 @@ export function createAppServer({
           {
             tracks: enriched.tracks,
             albums: synced.albums,
-            listeningEvents: synced.listeningEvents || [],
           },
           { replace: Boolean(body.replace) }
         );
         store.setSetting('libraryMode', 'spotify');
         const tracks = store.getAllTracks();
         const albums = store.getAllAlbums();
-        const events = store.getListeningEvents();
         return sendJson(res, 200, {
           syncedTracks: enriched.tracks.length,
           syncedAlbums: synced.albums.length,
-          syncedEvents: (synced.listeningEvents || []).length,
           enrichment: enriched.stats,
           libraryMode: 'spotify',
           tracks,
           albums,
-          analytics: analyzeLibrary(tracks, albums),
-          listeningCalendar: buildListeningCalendar(events, tracks),
+          analytics: analyzeLibrary(tracks),
         });
       }
 
@@ -714,8 +723,8 @@ export function createAppServer({
         const pushed = await createSpotifyPlaylist(
           token,
           {
-            name: body.name || 'SpotiList Tempo Mix',
-            description: body.description || 'Generated by SpotiList (Tempo-First, Mood-Second)',
+            name: body.name || 'SpotiList Mix',
+            description: body.description || 'Generated by SpotiList',
             isPublic: Boolean(body.isPublic),
             trackUris: uris,
           },

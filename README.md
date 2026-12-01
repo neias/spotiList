@@ -1,29 +1,37 @@
-# SpotiList — Tempo-First & Mood-Cohesive Spotify Playlist Studio
+# SpotiList — Mood-First Spotify Playlist Studio
 
-SpotiList analyzes your **Spotify Liked Tracks**, **Saved Albums**, **Top/Most-Listened Tracks**, and **Recently Played** history to generate playlists where **Tempo (BPM)** is Rule #1, **Mood & Sonic Cohesion** are Rule #2–3, and **Harmonic Camelot Key Mixing** refines track-to-track flow.
+SpotiList builds playlists from your **Spotify Liked Tracks**, **Saved Albums** and **Top Tracks**. By default the
+list follows a **feel** (mood) or a **seed song** you pick; tempo only keeps neighbouring tracks from lurching.
+For running, workouts and DJ sets a **tempo-priority mode** turns BPM into a hard gate with progression curves and
+Camelot key mixing.
 
 Built with zero external npm dependencies using **Node.js 22+ (`node:sqlite`, `node:http`, `node:test`)**.
 
 ## Key Features
 
-- **Rule #1 — Tempo (BPM) Control & Progression Curves**:
-  - Strict BPM gate (`±3 Strict`, `±6 Balanced`, `±12 Flexible`) with guaranteed primary tempo weight (`50%–85%`).
-  - 4 progression curves: **Steady Beat-Lock**, **Warm-Up → Peak → Cool-Down**, **Progressive Ramp Up**, and **Interval Waves (HIIT)**.
-  - Optional Half/Double-time equivalence (`70 ↔ 140 BPM`) and **Camelot Wheel (`1A–12B`)** harmonic key transition scoring.
-- **Rule #2 — Mood & Emotional Continuity**:
-  - 6 curated mood profiles (*Euphoric*, *Groove & Dance*, *Deep Focus*, *Serene & Acoustic*, *Melancholic*, *Dark & Intense*) + custom Valence / Energy / Danceability / Acousticness sliders.
-- **Rule #3 — Genre, Language Universe, Vocal Density & Sonic Cohesion**:
-  - Include/Exclude music genres, lock language universe (*Auto / Turkish / International / Mixed*), filter vocal vs. instrumental density, and prevent jarring sonic/valence jumps between consecutive tracks.
-- **Smart Duration & Activity Scenarios (CRUD)**:
-  - One-click presets (45m Tempo Run, 90m Deep Focus, 60m Night Drive, 35m HIIT, 30m Morning Acoustic) + add/delete custom scenarios.
-- **Configurable Out-of-Library Discovery (`0%–50%`)**:
-  - Fetches fresh recommendations via **ReccoBeats API** using BPM-matched seeds from your Liked/Top tracks, filtered through the exact same tempo, mood, and genre rules.
-- **Real 30s Audio Preview, Crossfade Deck & Spotify Embed**:
-  - Resolves real 30-second previews (Spotify / iTunes TR+US / Deezer) for instant playback and crossfade testing, with automatic official **Spotify Embed Player** fallback.
-- **Analytics, 2D Tempo × Mood Map & 28-Day Mood Calendar**:
-  - Interactive 2D BPM × Valence scatter map with numbered active playlist route, BPM histogram, album tempo insights, and time-of-day listening profile.
-- **Live Spotify OAuth PKCE + Data Export Importer**:
-  - Connects directly to Spotify (`/v1/me/tracks`, `/v1/me/albums`, `/v1/me/top/tracks`, `/v1/me/player/recently-played`, `POST /v1/me/playlists`) or imports Spotify Privacy Export JSON / Exportify CSV.
+- **Two modes (`priority`)**:
+  - `mood` (default): 6 mood profiles (*Euphoric*, *Groove*, *Focus*, *Serene & Acoustic*, *Melancholic*, *Dark & Intense*)
+    plus custom Valence / Energy / Danceability / Acousticness targets; tempo is a gentle transition-smoothing term.
+  - `tempo`: strict BPM gate (`±3 / ±6 / ±12`), primary tempo weight (`50%–85%`), curves (*Steady*,
+    *Warm-Up → Peak → Cool-Down*, *Ramp Up*, *HIIT waves*), half/double-time and **Camelot (`1A–12B`)** key scoring.
+- **"More like this song"**: pick a track from your library; it opens the list and the rest is ranked by similarity
+  (feel, genre family, language, vocals, tempo). Discovery uses it as the lead ReccoBeats seed.
+- **Library map**: BPM × positivity scatter in the Studio; tap a region to build a list only from it. Guessed values are
+  drawn hollow.
+- **Learns from "didn't fit"** (👎): one rejection demotes a track, a second removes it from future lists; rejecting
+  3+ tracks of an artist softly demotes the artist. Undo from the Library tab.
+- **Data quality card**: measured vs. estimated audio features, genre-less tracks and guessed languages, with filters
+  and a ReccoBeats re-measure action. Each playlist shows a "data confidence" share and a per-track "why" line.
+- **Honest source signals**: Spotify gives top-track *ranks*, not play counts, so ranks are stored and shown as ranks.
+  Real play counts only come from a Spotify privacy-export (StreamingHistory) import.
+- **Genre, language universe and vocal filters** with sonic-cohesion checks between consecutive tracks. Language comes
+  from genre tags, Turkish letters/words, and otherwise the artist's majority across your library.
+- **Activity scenarios (CRUD)**: mood presets (Focus, Morning, Dinner, Night Drive, Blue Evening) and tempo presets
+  (Run, HIIT, DJ Set); custom scenarios can be saved and deleted.
+- **Out-of-library discovery (`0%–50%`)** via the ReccoBeats API, filtered through the same rules.
+- **30s previews** (Spotify / iTunes / Deezer, Spotify Embed fallback); crossfade testing in tempo mode.
+- **Live Spotify OAuth PKCE + data export importer**: `/v1/me/tracks`, `/v1/me/albums`, `/v1/me/top/tracks`,
+  `/v1/me/player/recently-played`, `POST /v1/me/playlists`, or Spotify Privacy Export JSON / Exportify CSV.
 
 ## Quick Start
 

@@ -123,8 +123,9 @@ test('REST API generates, saves, exports CSV/M3U8, updates manual BPM, serves UI
     assert.ok(health.tracksCount >= 90);
 
     const lib = (await callApi('GET', '/api/library')).json();
-    assert.ok(lib.analytics.tempoHistogram.length > 0);
+    assert.equal(lib.analytics.dataQuality.total, lib.tracks.length);
     assert.ok(lib.analytics.scatterPoints.length >= 90);
+    assert.deepEqual(lib.dislikes, {});
 
     // 2. Generate playlist
     const gen = (
@@ -316,6 +317,9 @@ test('Spotify PKCE config, login URL, sync, and POST /me/playlists push work end
     assert.equal(syncRes.tracks[0].isLiked, true);
     assert.equal(syncRes.tracks[0].fromAlbum, true);
     assert.equal(syncRes.tracks[0].bpm, 115);
+    // Spotify only gives ranks: the rank is kept, no invented play count.
+    assert.equal(syncRes.tracks[0].topRank, 1);
+    assert.equal(syncRes.tracks[0].playCount, 0);
 
     const pushRes = (
       await callApi('POST', '/api/playlists/push-spotify', {

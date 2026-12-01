@@ -49,18 +49,64 @@ export function matchesGenreRules(track, { includeGenres = [], excludeGenres = [
 
 const TURKISH_GENRE_RE = /turkish|anatolian|karadeniz|arabesk|türk|turkce|oyun havas|fasil|ozgun|anadolu/i;
 const TURKISH_UNIQUE_CHARS_RE = /[ğĞşŞıİ]/;
+// Common Turkish words that are written without ğ/ş/ı and rarely appear in English titles.
+// Deliberately excludes ambiguous ones (her, ben, var, bu, sen) that are also English words or names.
+const TURKISH_WORD_RE =
+  /\b(bir|beni|seni|bana|sana|gibi|kadar|daha|olsun|oldu|gece|yine|hadi|aman|yarim|sevgilim|sevda|gel|gidiyorum|yok|neden|nerede|sonra|zaman|hayat|dunya|dünya|gönül|gonul|yalan|deli|kalbim|bugun|bugün|yarin|yarın|evet|hayir|hayır|benim|senin|bizim|sevmek|sevdim|ayrilik|ayrılık|hasret)\b/i;
+
+function strongLanguageSignal(track) {
+  const genres = Array.isArray(track?.genres) ? track.genres.join(' ') : '';
+  if (TURKISH_GENRE_RE.test(genres)) return 'tr';
+  const text = `${track?.name || ''} ${(track?.artists || []).join(' ')} ${track?.albumName || ''}`;
+  if (TURKISH_UNIQUE_CHARS_RE.test(text) || TURKISH_WORD_RE.test(text)) return 'tr';
+  // Any genre tag at all (and no Turkish one) is a real signal for "international".
+  if (genres.trim()) return 'intl';
+  return null;
+}
+
+/**
+ * Artist-level language votes from tracks that carry a strong signal (genre tag, Turkish letters or words).
+ * Lets a genre-less track inherit its artist's universe instead of defaulting to "international".
+ */
+export function buildArtistLanguageHints(tracks = []) {
+  const votes = new Map();
+  for (const t of tracks) {
+    const lang = strongLanguageSignal(t);
+    if (!lang) continue;
+    for (const artist of t.artists || []) {
+      const key = String(artist).toLowerCase();
+      const v = votes.get(key) || { tr: 0, intl: 0 };
+      v[lang] += 1;
+      votes.set(key, v);
+    }
+  }
+  const hints = new Map();
+  for (const [artist, v] of votes) {
+    hints.set(artist, v.tr >= v.intl ? 'tr' : 'intl');
+  }
+  return hints;
+}
 
 /**
  * Detects whether a track belongs to the Turkish ('tr') or International ('intl') musical universe.
+ * Order: track's own strong signal → its artist's majority (when hints are given) → 'intl'.
  */
-export function detectTrackLanguage(track) {
-  const genres = Array.isArray(track?.genres) ? track.genres.join(' ') : '';
-  if (TURKISH_GENRE_RE.test(genres)) return 'tr';
-
-  const text = `${track?.name || ''} ${(track?.artists || []).join(' ')} ${track?.albumName || ''}`;
-  if (TURKISH_UNIQUE_CHARS_RE.test(text)) return 'tr';
-
+export function detectTrackLanguage(track, artistHints = null) {
+  const own = strongLanguageSignal(track);
+  if (own) return own;
+  if (artistHints) {
+    for (const artist of track?.artists || []) {
+      const hint = artistHints.get(String(artist).toLowerCase());
+      if (hint) return hint;
+    }
+  }
   return 'intl';
+}
+
+/** True when the track's language comes only from the fallback, i.e. it is a guess. */
+export function isLanguageGuessed(track, artistHints = null) {
+  if (strongLanguageSignal(track)) return false;
+  return !(track?.artists || []).some((a) => artistHints?.get(String(a).toLowerCase()));
 }
 
 export function matchesVocalMode(track, vocalMode = 'all') {
@@ -98,8 +144,9 @@ export function computeSonicCohesion(trackA, trackB) {
   const instGap = Math.abs((trackA.instrumentalness ?? 0.05) - (trackB.instrumentalness ?? 0.05));
   const instScore = instGap <= 0.25 ? 1.0 : Math.exp(-(((instGap - 0.15) / 0.35) ** 2));
 
-  const langA = detectTrackLanguage(trackA);
-  const langB = detectTrackLanguage(trackB);
+  // Engine-prepared tracks carry languageUniverse (computed with artist hints); prefer it.
+  const langA = trackA.languageUniverse || detectTrackLanguage(trackA);
+  const langB = trackB.languageUniverse || detectTrackLanguage(trackB);
   const sameUniverse = langA === langB;
   const langScore = sameUniverse ? 1.0 : 0.28;
 

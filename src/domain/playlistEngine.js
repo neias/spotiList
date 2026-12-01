@@ -1,5 +1,6 @@
 import { computeHarmonicCompatibility, toCamelot } from './camelot.js';
 import {
+  buildArtistLanguageHints,
   classifyTrackGenreCategories,
   computeSonicCohesion,
   detectTrackLanguage,
@@ -11,6 +12,20 @@ import {
   computeMoodTransitionContinuity,
   scoreTrackMood,
 } from './moods.js';
+import { computeSeedSimilarity } from './similarity.js';
+
+/**
+ * Two ways to build a list:
+ * - 'mood' (default): feel, seed song and listening signals lead; tempo only keeps transitions smooth.
+ * - 'tempo': BPM is a hard gate and the primary weight (running, HIIT, DJ sets).
+ */
+export const PRIORITY_MODES = ['mood', 'tempo'];
+// Tempo only smooths neighbours here; 0.10 keeps a 20 BPM step cheaper than a 10-point mood miss.
+const MOOD_MODE_WEIGHTS = { tempoWeight: 0.1, moodWeight: 0.65, affinityWeight: 0.25 };
+// A track the user rejected this many times is never suggested again.
+const DISLIKE_EXCLUDE_AT = 2;
+// Rejecting this many different tracks of one artist softly pushes the whole artist down.
+const ARTIST_DISLIKE_THRESHOLD = 3;
 
 export const TEMPO_CURVES = {
   steady: {
@@ -178,10 +193,14 @@ function computeTempoScore(effectiveBpm, slotTargetBpm, toleranceBpm, harmonicMa
 }
 
 /**
- * Generates a Tempo-First, Mood-Second playlist from the user's library,
- * with optional Camelot harmonic key ordering, duration targeting, and out-of-library discovery.
+ * Generates a playlist from the user's library. `priority` picks the leading rule:
+ * 'mood' (default: feel / seed song first, tempo only smooths transitions) or
+ * 'tempo' (BPM gate + curve + optional Camelot key mixing). Both support duration targeting,
+ * a map region, learned rejections (`dislikes`) and out-of-library discovery.
  */
 export function generatePlaylist(tracks, rawOptions = {}) {
+  const priority = rawOptions.priority === 'tempo' ? 'tempo' : 'mood';
+  const tempoMode = priority === 'tempo';
   const targetBpm = Math.max(50, Math.min(200, Number(rawOptions.targetBpm) || 120));
   const toleranceBpm = Math.max(1, Math.min(35, Number(rawOptions.toleranceBpm) || 6));
   const tempoCurve = TEMPO_CURVES[rawOptions.tempoCurve] ? rawOptions.tempoCurve : 'steady';
@@ -235,22 +254,49 @@ export function generatePlaylist(tracks, rawOptions = {}) {
   const sourceFilter = rawOptions.sourceFilter || 'all';
   const sourceWeights = rawOptions.sourceWeights || { liked: 1.0, album: 0.85, top: 1.15 };
   const artistCooldown = Math.max(0, Math.min(5, Number(rawOptions.artistCooldown ?? 2)));
-  const enforceTempoGate = rawOptions.enforceTempoGate !== false;
+  const enforceTempoGate = tempoMode && rawOptions.enforceTempoGate !== false;
 
-  const weights = normalizeWeights(
-    rawOptions.tempoWeight,
-    rawOptions.moodWeight,
-    rawOptions.affinityWeight
-  );
+  // Region picked on the BPM × positivity map: a hard filter in either mode.
+  const rawRegion = rawOptions.region;
+  const region =
+    rawRegion && typeof rawRegion === 'object'
+      ? {
+          bpmMin: Number(rawRegion.bpmMin) || 0,
+          bpmMax: Number(rawRegion.bpmMax) || 999,
+          valenceMin: Math.max(0, Number(rawRegion.valenceMin) || 0),
+          valenceMax: Math.min(1, Number(rawRegion.valenceMax ?? 1)),
+        }
+      : null;
+
+  // Learned rejections: { trackId: count }. Count >= DISLIKE_EXCLUDE_AT removes the track.
+  const dislikes = rawOptions.dislikes && typeof rawOptions.dislikes === 'object' ? rawOptions.dislikes : {};
+  const artistDislikeCounts = new Map();
+  for (const t of tracks) {
+    if ((Number(dislikes[t.id]) || 0) <= 0) continue;
+    const artist = String(t.artists?.[0] || '').toLowerCase();
+    if (artist) artistDislikeCounts.set(artist, (artistDislikeCounts.get(artist) || 0) + 1);
+  }
+
+  const artistLanguageHints = buildArtistLanguageHints(tracks);
+
+  const weights = tempoMode
+    ? normalizeWeights(rawOptions.tempoWeight, rawOptions.moodWeight, rawOptions.affinityWeight)
+    : { ...MOOD_MODE_WEIGHTS };
 
   const maxPlayCount = tracks.reduce((max, t) => Math.max(max, Number(t.playCount) || 0), 0);
-  const slotTargets = buildSlotTargets({
-    trackCount,
-    tempoCurve,
-    targetBpm,
-    minBpm,
-    maxBpm,
-  });
+  // Mood mode has no tempo targets; each slot just follows the previous track smoothly.
+  const slotTargets = tempoMode
+    ? buildSlotTargets({ trackCount, tempoCurve, targetBpm, minBpm, maxBpm })
+    : [];
+
+  const seedRaw = rawOptions.seedTrackId ? tracks.find((t) => t.id === rawOptions.seedTrackId) : null;
+  const seedTrack = seedRaw
+    ? {
+        ...seedRaw,
+        genreCategories: classifyTrackGenreCategories(seedRaw),
+        languageUniverse: detectTrackLanguage(seedRaw, artistLanguageHints),
+      }
+    : null;
 
   const bandLow = Math.min(minBpm, targetBpm) - (tempoCurve === 'steady' ? 0 : Math.floor(toleranceBpm * 0.5));
   const bandHigh = Math.max(maxBpm, targetBpm) + (tempoCurve === 'steady' ? 0 : Math.floor(toleranceBpm * 0.5));
@@ -263,25 +309,51 @@ export function generatePlaylist(tracks, rawOptions = {}) {
     return rawList
       .filter((t) => passesSourceFilter(t, sourceFilter))
       .filter((t) => !onlyMeasuredFeatures || t.featureSource !== 'estimated')
+      .filter((t) => (Number(dislikes[t.id]) || 0) < DISLIKE_EXCLUDE_AT)
       .filter((t) => matchesGenreRules(t, { includeGenres, excludeGenres }))
       .filter((t) => matchesVocalMode(t, vocalMode))
       .filter((t) => {
-        if (languageMode === 'tr') return detectTrackLanguage(t) === 'tr';
-        if (languageMode === 'intl') return detectTrackLanguage(t) === 'intl';
+        if (!region) return true;
+        const bpm = Number(t.bpm) || 0;
+        const val = Number(t.valence ?? 0.5);
+        return bpm >= region.bpmMin && bpm <= region.bpmMax && val >= region.valenceMin && val <= region.valenceMax;
+      })
+      .map((track) => ({ ...track, languageUniverse: detectTrackLanguage(track, artistLanguageHints) }))
+      .filter((t) => {
+        if (languageMode === 'tr') return t.languageUniverse === 'tr';
+        if (languageMode === 'intl') return t.languageUniverse === 'intl';
         return true;
       })
       .map((track) => {
-        const enrichedTrack = isDisc ? { ...track, isDiscovery: true } : { ...track, isDiscovery: false };
+        const enrichedTrack = {
+          ...track,
+          isDiscovery: isDisc,
+          genreCategories: classifyTrackGenreCategories(track),
+        };
         const affinity = computeTrackAffinity(enrichedTrack, maxPlayCount, sourceWeights);
         const moodEval = scoreTrackMood(enrichedTrack, { moodIds, customMood });
         const classification = classifyTrackMood(enrichedTrack);
         const camelot = toCamelot(enrichedTrack.musicalKey, enrichedTrack.musicalMode);
+        const seedSimilarity = seedTrack ? computeSeedSimilarity(seedTrack, enrichedTrack) : null;
+        // With a seed song, "sounds like it" leads; explicitly chosen moods still count.
+        const hasExplicitMood = moodIds.length > 0 || Boolean(customMood);
+        const moodScore =
+          seedSimilarity === null
+            ? moodEval.score
+            : hasExplicitMood
+              ? 0.65 * seedSimilarity + 0.35 * moodEval.score
+              : seedSimilarity;
+        const dislikeCount = Number(dislikes[enrichedTrack.id]) || 0;
+        const artistKey = String(enrichedTrack.artists?.[0] || '').toLowerCase();
+        const preferenceFactor =
+          (dislikeCount > 0 ? 0.6 : 1) *
+          ((artistDislikeCounts.get(artistKey) || 0) >= ARTIST_DISLIKE_THRESHOLD ? 0.85 : 1);
         return {
           ...enrichedTrack,
-          languageUniverse: detectTrackLanguage(enrichedTrack),
-          genreCategories: classifyTrackGenreCategories(enrichedTrack),
           affinityScore: affinity.affinityScore,
-          moodScore: moodEval.score,
+          moodScore,
+          seedSimilarity,
+          preferenceFactor,
           matchedMood: moodEval.matchedMood,
           primaryMood: classification.primaryMood,
           camelotCode: camelot.code,
@@ -334,34 +406,43 @@ export function generatePlaylist(tracks, rawOptions = {}) {
   let cumulativeDurationMs = 0;
 
   function scoreCandidateForSlot(candidate, slotTargetBpm, prevTrack) {
-    const resolved = resolveEffectiveBpm(candidate.bpm, slotTargetBpm, allowHarmonicTempo);
-    const slotTempoScore = computeTempoScore(
-      resolved.effectiveBpm,
-      slotTargetBpm,
-      toleranceBpm,
-      resolved.harmonicMatched
-    );
+    const resolved = tempoMode
+      ? resolveEffectiveBpm(candidate.bpm, slotTargetBpm, allowHarmonicTempo)
+      : resolveEffectiveBpm(candidate.bpm, candidate.bpm, false);
 
-    let transitionTempoScore = slotTempoScore;
-    if (prevTrack) {
-      const stepDiff = Math.abs(resolved.effectiveBpm - prevTrack.effectiveBpm);
-      transitionTempoScore = Math.exp(-((stepDiff / Math.max(toleranceBpm, 4)) ** 2) * 0.65);
+    let tempoComposite;
+    if (tempoMode) {
+      const slotTempoScore = computeTempoScore(
+        resolved.effectiveBpm,
+        slotTargetBpm,
+        toleranceBpm,
+        resolved.harmonicMatched
+      );
+      let transitionTempoScore = slotTempoScore;
+      if (prevTrack) {
+        const stepDiff = Math.abs(resolved.effectiveBpm - prevTrack.effectiveBpm);
+        transitionTempoScore = Math.exp(-((stepDiff / Math.max(toleranceBpm, 4)) ** 2) * 0.65);
+      }
+      tempoComposite = 0.72 * slotTempoScore + 0.28 * transitionTempoScore;
+    } else {
+      // Mood mode: tempo only keeps neighbouring tracks from lurching (a gentle 20 BPM scale).
+      const stepDiff = prevTrack ? Math.abs(resolved.effectiveBpm - prevTrack.effectiveBpm) : 0;
+      tempoComposite = Math.exp(-((stepDiff / 20) ** 2) * 0.65);
     }
 
     const harmonic = prevTrack
       ? computeHarmonicCompatibility(prevTrack, candidate)
       : { score: 1, relation: 'start' };
-
-    const tempoComposite = 0.72 * slotTempoScore + 0.28 * transitionTempoScore;
     const continuity = prevTrack ? computeMoodTransitionContinuity(prevTrack, candidate) : 1;
     const cohesion = prevTrack ? computeSonicCohesion(prevTrack, candidate) : { score: 1, sameUniverse: true };
     const moodComposite = sonicCohesion && prevTrack
       ? 0.56 * candidate.moodScore + 0.16 * continuity + 0.28 * cohesion.score
       : 0.76 * candidate.moodScore + 0.24 * continuity;
 
-    // Camelot harmonic bonus is a refinement inside transition quality; never overrides Tempo #1
-    const harmonicFactor = preferHarmonicKeys && prevTrack ? 0.08 * harmonic.score : 0;
-    const scaleDown = preferHarmonicKeys && prevTrack ? 0.92 : 1;
+    // Camelot key mixing is a DJ refinement: only in tempo mode, and never stronger than tempo itself.
+    const useHarmonic = tempoMode && preferHarmonicKeys && prevTrack;
+    const harmonicFactor = useHarmonic ? 0.08 * harmonic.score : 0;
+    const scaleDown = useHarmonic ? 0.92 : 1;
 
     // Prioritize real measured tracks (ReccoBeats/Spotify/Manual) over heuristic 'estimated' tracks
     const confidenceFactor = candidate.featureSource === 'estimated' && !candidate.manualOverride ? 0.84 : 1.0;
@@ -377,6 +458,7 @@ export function generatePlaylist(tracks, rawOptions = {}) {
     const totalScore =
       confidenceFactor *
       cohesionPenalty *
+      (candidate.preferenceFactor ?? 1) *
       (scaleDown *
         (weights.tempoWeight * tempoComposite +
           weights.moodWeight * moodComposite +
@@ -401,8 +483,11 @@ export function generatePlaylist(tracks, rawOptions = {}) {
       break;
     }
 
-    const slotTargetBpm = slotTargets[slot] ?? targetBpm;
+    const slotTargetBpm = tempoMode ? slotTargets[slot] ?? targetBpm : null;
     const prevTrack = selected.length > 0 ? selected[selected.length - 1] : null;
+
+    // "More like this song": the seed itself opens the list when it passed the filters.
+    const seedIdx = slot === 0 && seedTrack ? remainingLib.findIndex((t) => t.id === seedTrack.id) : -1;
 
     // Place discovery slots either interleaved or toward the second half (outro)
     const outroStartSlot = Math.max(1, Math.floor(trackCount * 0.5));
@@ -433,7 +518,10 @@ export function generatePlaylist(tracks, rawOptions = {}) {
     if (scoredList.length === 0) break;
 
     let chosen = scoredList[0];
-    if (varietySeed > 0 && scoredList.length > 1) {
+    if (seedIdx !== -1) {
+      const seedCandidate = remainingLib[seedIdx];
+      chosen = { candidate: seedCandidate, metrics: scoreCandidateForSlot(seedCandidate, slotTargetBpm, null) };
+    } else if (varietySeed > 0 && scoredList.length > 1) {
       const topScore = scoredList[0].metrics.totalScore;
       const nearTop = scoredList.filter((x) => topScore - x.metrics.totalScore <= 0.09).slice(0, 8);
       if (nearTop.length > 1) {
@@ -491,6 +579,9 @@ export function generatePlaylist(tracks, rawOptions = {}) {
     tempoPoolCount: tempoFilteredLib.length + tempoFilteredDisc.length,
     metrics,
     appliedConfig: {
+      priority,
+      seedTrackId: seedTrack?.id || null,
+      region,
       targetBpm,
       minBpm,
       maxBpm,
@@ -526,8 +617,8 @@ export function computePlaylistDiagnostics(selected, slotTargets = []) {
       bpmStdDev: 0,
       maxStepJumpBpm: 0,
       avgStepJumpBpm: 0,
-      beatMatchSmoothness: 0,
       moodCohesion: 0,
+      measuredShare: 0,
       harmonicCompatibility: 0,
       discoveryCount: 0,
       sourceBreakdown: { liked: 0, album: 0, top: 0, discovery: 0 },
@@ -550,7 +641,9 @@ export function computePlaylistDiagnostics(selected, slotTargets = []) {
 
   const maxStepJumpBpm = jumps.length ? Math.max(...jumps) : 0;
   const avgStepJumpBpm = jumps.length ? jumps.reduce((s, j) => s + j, 0) / jumps.length : 0;
-  const beatMatchSmoothness = Math.round(Math.max(0, Math.min(100, 100 * Math.exp(-((avgStepJumpBpm / 12) ** 2)))));
+  // How much of the list rests on measured (not guessed) audio features — shown as "data confidence".
+  const measuredCount = selected.filter((t) => t.featureSource !== 'estimated' || t.manualOverride).length;
+  const measuredShare = Math.round((measuredCount / selected.length) * 100);
 
   const avgMoodScore = selected.reduce((s, t) => s + (t.scores?.mood ?? t.moodScore ?? 0.7), 0) / selected.length;
   const avgContinuity = continuities.length ? continuities.reduce((s, c) => s + c, 0) / continuities.length : 1;
@@ -576,8 +669,8 @@ export function computePlaylistDiagnostics(selected, slotTargets = []) {
     maxStepJumpBpm: Math.round(maxStepJumpBpm * 10) / 10,
     avgStepJumpBpm: Math.round(avgStepJumpBpm * 10) / 10,
     avgTargetDeviationBpm: Math.round(targetDeviation * 10) / 10,
-    beatMatchSmoothness,
     moodCohesion,
+    measuredShare,
     harmonicCompatibility,
     discoveryCount,
     sourceBreakdown: {

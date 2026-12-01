@@ -203,41 +203,28 @@ export async function syncSpotifyUserLibrary(accessToken, { maxPages = 4, fetchI
   }
 
   // 3. Most-Listened / Top Tracks across short, medium, and long term
-  const ranges = [
-    { key: 'short_term', weightPlays: 120 },
-    { key: 'medium_term', weightPlays: 100 },
-    { key: 'long_term', weightPlays: 85 },
-  ];
-  for (const r of ranges) {
+  // Spotify exposes ranks, not play counts. Only the rank is stored; playCount stays reserved for
+  // real counts (Spotify privacy export / StreamingHistory import), so the UI never shows invented numbers.
+  const ranges = ['short_term', 'medium_term', 'long_term'];
+  for (const range of ranges) {
     try {
-      const topPage = await spotifyFetchJson(`/me/top/tracks?time_range=${r.key}&limit=50`, accessToken, {}, fetchImpl);
+      const topPage = await spotifyFetchJson(`/me/top/tracks?time_range=${range}&limit=50`, accessToken, {}, fetchImpl);
       (topPage.items || []).forEach((tr, idx) => {
-        const rank = idx + 1;
-        const syntheticPlays = Math.max(15, Math.round(r.weightPlays * (1 - idx / 60)));
-        upsertTrack(tr, { topRank: rank, playCount: syntheticPlays });
+        upsertTrack(tr, { topRank: idx + 1 });
       });
     } catch {
       // Continue if a time_range returns empty
     }
   }
 
-  // 4. Recently Played Tracks (/me/player/recently-played) for live Mood Calendar & Time-of-Day
-  const listeningEvents = [];
+  // 4. Recently played tracks join the library. Spotify returns only the last 50 plays, which is too
+  // little for any listening-history view, so no history events are derived from it.
   try {
     const recentPage = await spotifyFetchJson('/me/player/recently-played?limit=50', accessToken, {}, fetchImpl);
     for (const item of recentPage.items || []) {
       const tr = item.track;
       if (!tr?.id) continue;
-      upsertTrack(tr, { playCount: 1 });
-      if (item.played_at) {
-        listeningEvents.push({
-          trackId: tr.id,
-          trackName: tr.name,
-          artistName: tr.artists?.[0]?.name || 'Unknown Artist',
-          playedAt: item.played_at,
-          msPlayed: tr.duration_ms || 210000,
-        });
-      }
+      upsertTrack(tr, {});
     }
   } catch {
     // Non-fatal if user has no recent history
@@ -271,7 +258,7 @@ export async function syncSpotifyUserLibrary(accessToken, { maxPages = 4, fetchI
     return { ...clean, genres: Array.from(genres) };
   });
 
-  return { tracks, albums, listeningEvents };
+  return { tracks, albums };
 }
 
 /**
