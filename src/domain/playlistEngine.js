@@ -1,11 +1,13 @@
 import { computeHarmonicCompatibility, toCamelot } from './camelot.js';
 import {
+  buildArtistGenreHints,
   buildArtistLanguageHints,
   classifyTrackGenreCategories,
   computeSonicCohesion,
   detectTrackLanguage,
   matchesGenreRules,
   matchesVocalMode,
+  withInferredGenres,
 } from './genres.js';
 import {
   classifyTrackMood,
@@ -278,6 +280,7 @@ export function generatePlaylist(tracks, rawOptions = {}) {
   }
 
   const artistLanguageHints = buildArtistLanguageHints(tracks);
+  const artistGenreHints = buildArtistGenreHints(tracks);
 
   const weights = tempoMode
     ? normalizeWeights(rawOptions.tempoWeight, rawOptions.moodWeight, rawOptions.affinityWeight)
@@ -310,6 +313,7 @@ export function generatePlaylist(tracks, rawOptions = {}) {
       .filter((t) => passesSourceFilter(t, sourceFilter))
       .filter((t) => !onlyMeasuredFeatures || t.featureSource !== 'estimated')
       .filter((t) => (Number(dislikes[t.id]) || 0) < DISLIKE_EXCLUDE_AT)
+      .map((t) => withInferredGenres(t, artistGenreHints))
       .filter((t) => matchesGenreRules(t, { includeGenres, excludeGenres }))
       .filter((t) => matchesVocalMode(t, vocalMode))
       .filter((t) => {
@@ -491,8 +495,10 @@ export function generatePlaylist(tracks, rawOptions = {}) {
 
     // Place discovery slots either interleaved or toward the second half (outro)
     const outroStartSlot = Math.max(1, Math.floor(trackCount * 0.5));
+    // The ratio caps discovery while the library still has fitting tracks; once those run out,
+    // new tracks keep filling toward the requested length (the user did allow discovery).
     const wantsDiscoverySlot =
-      discoveryUsed < maxDiscoverySlots &&
+      (discoveryUsed < maxDiscoverySlots || remainingLib.length === 0) &&
       remainingDisc.length > 0 &&
       (remainingLib.length === 0 ||
         (discoveryPlacement === 'outro'

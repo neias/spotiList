@@ -112,6 +112,76 @@ test('Scenarios declare their priority; stored legacy lists are upgraded', () =>
   assert.equal(upgraded[1].config.targetBpm, 115);
 });
 
+test('Genre filter + discovery: outside tracks fill a short genre list (regression: metal 60 min -> 6 tracks)', async () => {
+  const id = (n) => `metal${String(n).padStart(17, '0')}`; // 22-char Spotify-like ids
+  const recId = (n) => `recom${String(n).padStart(17, '0')}`;
+  const library = [1, 2].map((n) =>
+    track(id(n), 120 + n, { v: 0.3, e: 0.9 }, { genres: ['alternative metal'], isLiked: true, durationMs: 240000 })
+  );
+  library.push(track(id(3), 118, HAPPY, { genres: ['pop'], isLiked: true }));
+
+  const recs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
+    href: `https://open.spotify.com/track/${recId(n)}`,
+    trackTitle: `Rec ${n}`,
+    artists: [{ name: `Band ${n}` }],
+    durationMs: 240000,
+  }));
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('/v1/track/recommendation')) return new Response(JSON.stringify({ content: recs }), { status: 200 });
+    if (u.includes('/v1/audio-features')) {
+      const content = recs.map((_, i) => ({ spotifyId: recId(i + 1), tempo: 124, valence: 0.3, energy: 0.88, danceability: 0.5, acousticness: 0.05 }));
+      return new Response(JSON.stringify({ content }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  const { createAppServer } = await import('../src/server.js');
+  const { EventEmitter } = await import('node:events');
+  const { store, requestHandler } = createAppServer({ dbPath: ':memory:', fetchImpl });
+  store.upsertLibrary({ tracks: library, albums: [] });
+  const call = (body) =>
+    new Promise((resolve, reject) => {
+      const req = new EventEmitter();
+      Object.assign(req, { method: 'POST', url: '/api/playlists/generate', headers: { host: '127.0.0.1:4173' }, destroy() {} });
+      const chunks = [];
+      const res = { writeHead() {}, end: (d) => resolve(JSON.parse(Buffer.concat([...chunks, Buffer.from(String(d))]).toString())) };
+      Promise.resolve(requestHandler(req, res)).catch(reject);
+      queueMicrotask(() => {
+        req.emit('data', Buffer.from(JSON.stringify(body)));
+        req.emit('end');
+      });
+    });
+
+  try {
+    const base = { includeGenres: ['metal'], selectionMode: 'duration', targetDurationMinutes: 40 };
+    const libraryOnly = await call(base);
+    assert.equal(libraryOnly.tracks.length, 2);
+
+    const filled = await call({ ...base, discoveryRatio: 0.3 });
+    const outside = filled.tracks.filter((t) => t.isDiscovery);
+    assert.ok(outside.length >= 6, `expected discovery to fill toward 40 min, got ${outside.length}`);
+    assert.ok(outside.every((t) => t.genresInferred), 'borrowed genres are flagged');
+    assert.ok(filled.metrics.totalDurationMs / 60000 >= 30);
+  } finally {
+    store.close();
+  }
+});
+
+test('Genre-less tracks borrow their artist\'s tags for genre filters', async () => {
+  const { buildArtistGenreHints, withInferredGenres, matchesGenreRules } = await import('../src/domain/genres.js');
+  const lib = [
+    { id: 'a', artists: ['Mastodon'], genres: ['progressive metal'] },
+    { id: 'b', artists: ['Mastodon'], genres: [] },
+    { id: 'c', artists: ['Nobody'], genres: [] },
+  ];
+  const hints = buildArtistGenreHints(lib);
+  const b = withInferredGenres(lib[1], hints);
+  assert.equal(b.genresInferred, true);
+  assert.ok(matchesGenreRules(b, { includeGenres: ['metal'] }));
+  assert.equal(withInferredGenres(lib[2], hints), lib[2], 'no hint, unchanged');
+});
+
 test('Data quality counts measured, estimated, genre-less and language-guessed tracks', () => {
   const q = analyzeLibrary([
     track('m', 100, SAD, { genres: ['indie'] }),

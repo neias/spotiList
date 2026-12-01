@@ -28,6 +28,35 @@ export function classifyTrackGenreCategories(track) {
   return matched;
 }
 
+/**
+ * Artist → genre tags collected from that artist's tagged tracks in the library.
+ * A genre-less track (30% of a real library, 2026-12-01) can then borrow its artist's tags
+ * instead of silently failing every genre filter.
+ */
+export function buildArtistGenreHints(tracks = []) {
+  const hints = new Map();
+  for (const t of tracks) {
+    if (!Array.isArray(t.genres) || t.genres.length === 0) continue;
+    for (const artist of t.artists || []) {
+      const key = String(artist).toLowerCase();
+      const set = hints.get(key) || new Set();
+      t.genres.forEach((g) => set.add(g));
+      hints.set(key, set);
+    }
+  }
+  return hints;
+}
+
+/** Returns the track with borrowed artist genres when it has none (flagged `genresInferred`). */
+export function withInferredGenres(track, artistGenreHints) {
+  if (Array.isArray(track.genres) && track.genres.length > 0) return track;
+  const borrowed = new Set();
+  for (const artist of track.artists || []) {
+    artistGenreHints?.get(String(artist).toLowerCase())?.forEach((g) => borrowed.add(g));
+  }
+  return borrowed.size > 0 ? { ...track, genres: [...borrowed], genresInferred: true } : track;
+}
+
 export function matchesGenreRules(track, { includeGenres = [], excludeGenres = [] } = {}) {
   const inc = Array.isArray(includeGenres) ? includeGenres.filter(Boolean) : [];
   const exc = Array.isArray(excludeGenres) ? excludeGenres.filter(Boolean) : [];

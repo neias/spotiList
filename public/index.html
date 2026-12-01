@@ -410,7 +410,6 @@
             <div class="tracks-head">
               <h3 data-i18n="generatedTracksTitle">Liste</h3>
               <div class="deck-controls">
-                <span id="poolWarning" class="pool-warning hidden"></span>
                 <select id="crossfadeSeconds" class="deck-select tempo-only" title="Crossfade süresi">
                   <option value="3">Crossfade 3 sn</option>
                   <option value="4" selected>Crossfade 4 sn</option>
@@ -419,6 +418,7 @@
                 <button id="stopDeckBtn" class="btn btn-ghost btn-sm hidden">■ Durdur</button>
               </div>
             </div>
+            <div id="poolWarning" class="pool-warning hidden" role="status"></div>
             <div id="previewDeckBar" class="deck-bar hidden">
               <span id="previewDeckLabel" class="deck-label">Hazır</span>
               <div id="previewDeckProgressWrap" class="deck-progress-track">

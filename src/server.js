@@ -8,7 +8,12 @@ import { AuthError, SESSION_TTL_MS, createAuthStore } from './auth/authStore.js'
 import { getDemoLibrary } from './data/demoLibrary.js';
 import { FeedbackError, createFeedbackStore } from './feedback/feedbackStore.js';
 import { createDatabase } from './db/database.js';
-import { GENRE_CATEGORIES } from './domain/genres.js';
+import {
+  GENRE_CATEGORIES,
+  buildArtistGenreHints,
+  matchesGenreRules,
+  withInferredGenres,
+} from './domain/genres.js';
 import { MOOD_PROFILES } from './domain/moods.js';
 import { TEMPO_CURVES, generatePlaylist } from './domain/playlistEngine.js';
 import { SCENARIO_PRESETS, upgradeStoredScenarios } from './domain/scenarios.js';
@@ -528,7 +533,14 @@ export function createAppServer({
         const tracks = store.getAllTracks();
         let discoveryTracks = [];
         if (Number(options.discoveryRatio) > 0) {
+          // With a genre filter, recommend from library tracks of that genre (same inference as the engine).
+          const genreRules = { includeGenres: options.includeGenres || [], excludeGenres: options.excludeGenres || [] };
+          const genreHints = genreRules.includeGenres.length ? buildArtistGenreHints(tracks) : null;
+          const seedPool = genreHints
+            ? tracks.map((t) => withInferredGenres(t, genreHints)).filter((t) => matchesGenreRules(t, genreRules))
+            : null;
           discoveryTracks = await getDiscoveryCandidates(tracks, {
+            seedPool,
             seedSource: options.discoverySeedSource || 'mixed',
             targetBpm: options.priority === 'tempo' ? Number(options.targetBpm) || 120 : null,
             seedTrackId: options.seedTrackId || null,

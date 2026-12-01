@@ -47,6 +47,10 @@ export async function getDiscoveryCandidates(
     targetBpm = null,
     seedTrackId = null,
     varietySeed = 0,
+    // When a genre filter is on: seeds come only from library tracks that pass it, and
+    // genre-less recommendations borrow the seeds' tags (flagged genresInferred) so the
+    // filter does not silently drop every outside track.
+    seedPool = null,
     fetchImpl = fetch,
   } = {}
 ) {
@@ -56,10 +60,12 @@ export async function getDiscoveryCandidates(
   const existingIds = new Set(libraryTracks.map((t) => t.id));
   const isSpotifyId = (id) => /^[A-Za-z0-9]{22}$/.test(String(id || ''));
 
-  const eligibleSeeds = libraryTracks.filter((t) => {
+  const eligibleSeeds = (seedPool || libraryTracks).filter((t) => {
     if (!isSpotifyId(t.id) || t.id === seedTrackId) return false;
     if (seedSource === 'liked') return Boolean(t.isLiked);
     if (seedSource === 'top') return (t.playCount || 0) > 0 || Number.isFinite(t.topRank);
+    // A genre-filtered pool is already small; any of its tracks is a valid seed.
+    if (seedPool) return true;
     return Boolean(t.isLiked) || (t.playCount || 0) > 0 || Number.isFinite(t.topRank);
   });
   // Tempo mode asks for BPM-near seeds; mood mode has no target BPM and keeps library order.
@@ -115,12 +121,16 @@ export async function getDiscoveryCandidates(
           fetchImpl
         );
 
+        const seedGenres = seedPool
+          ? [...new Set(eligibleSeeds.filter((t) => spotifySeeds.includes(t.id)).flatMap((t) => t.genres || []))]
+          : [];
         for (const t of rawTracks) {
           const f = featureMap.get(t.id);
           const fallback = f || estimateAudioFeatures(t);
           discovered.push({
             ...t,
             ...fallback,
+            ...(seedGenres.length ? { genres: seedGenres, genresInferred: true } : {}),
           });
         }
       }

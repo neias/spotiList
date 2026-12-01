@@ -660,12 +660,16 @@ textarea:focus {
 }
 
 .pool-warning {
-  font-size: 0.78rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
   color: var(--amber);
-  background: rgba(245, 158, 11, 0.14);
-  padding: 4px 10px;
-  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 12px;
 }
+.pool-warning .btn { margin-left: 6px; vertical-align: middle; }
 
 .table-wrap {
   overflow-x: auto;

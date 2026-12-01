@@ -816,6 +816,7 @@ function whyText(t, idx) {
     reasons.push(`${moodLabel(t.matchedMood)} %${Math.round((t.moodScore ?? 0) * 100)}`);
   }
   if (applied.region) reasons.push('Haritada seçtiğin bölgede');
+  if ((applied.includeGenres || []).length > 0) reasons.push('Seçtiğin türde');
   if (applied.priority === 'tempo' && Number.isFinite(t.slotTargetBpm)) {
     reasons.push(`Hedef ${t.slotTargetBpm} BPM`);
   }
@@ -823,8 +824,13 @@ function whyText(t, idx) {
   else if (t.isLiked) reasons.push('Sevdiklerinde');
   else if (Number.isFinite(t.topRank)) reasons.push('En çok dinlediklerinde');
   if (reasons.length === 0 && idx > 0) reasons.push('Bir önceki parçayla uyumlu');
-  const warn = isEstimated(t) ? ' <span class="why-warn" title="Tempo ve ruh hâli ölçülemedi; tahmin">⚠ tahmini veri</span>' : '';
-  return `${escapeHtml(reasons.join(' • '))}${warn}`;
+  const warn = [
+    isEstimated(t) ? '<span class="why-warn" title="Tempo ve ruh hâli ölçülemedi; tahmin">⚠ tahmini veri</span>' : '',
+    t.genresInferred
+      ? `<span class="why-warn" title="Parçanın kendi tür bilgisi yok; ${t.isDiscovery ? 'öneriyi üreten parçalardan' : 'sanatçının diğer parçalarından'} alındı">⚠ tür tahmini</span>`
+      : '',
+  ].filter(Boolean).join(' ');
+  return `${escapeHtml(reasons.join(' • '))}${warn ? ` ${warn}` : ''}`;
 }
 
 function renderGeneratedPlaylist() {
@@ -846,13 +852,37 @@ function renderGeneratedPlaylist() {
   $('kpiConfidence').textContent = m.trackCount ? `${m.measuredShare ?? 0}%` : '—';
   $('kpiConfidenceSub').textContent = m.trackCount ? 'parçanın tempo ve ruh hâli ölçülmüş' : '—';
 
+  // Say so when the list came out shorter than asked, and offer the one fix that adds tracks.
   const warn = $('poolWarning');
-  const short = state.config.selectionMode === 'count' && gen.tracks.length < state.config.trackCount;
-  if (gen.tracks.length === 0 || short) {
-    warn.textContent = tempoList
-      ? `Tempo kuralına uyan ${gen.tracks.length} parça bulundu; toleransı genişletebilirsin.`
-      : `Bu ayarlara uyan ${gen.tracks.length} parça bulundu; ruh hâli sıkılığını ya da filtreleri gevşetebilirsin.`;
+  const applied = gen.appliedConfig || {};
+  const wantedMin = applied.selectionMode === 'duration' ? Number(applied.targetDurationMinutes) : 0;
+  const gotMin = Math.round((m.totalDurationMs || 0) / 60000);
+  const shortByCount = applied.selectionMode === 'count' && gen.tracks.length < state.config.trackCount;
+  const shortByTime = wantedMin > 0 && gotMin < wantedMin * 0.85;
+  if (gen.tracks.length === 0 || shortByCount || shortByTime) {
+    const got = shortByTime
+      ? `${wantedMin} dk istedin, bu ayarlara uyan parçalarla ${gotMin} dk (${gen.tracks.length} parça) çıktı.`
+      : `Bu ayarlara uyan ${gen.tracks.length} parça bulundu.`;
+    const why = (applied.includeGenres || []).length
+      ? ' Kütüphanende seçtiğin türden az parça var.'
+      : tempoList
+        ? ' Tempo toleransını genişletebilirsin.'
+        : ' Ruh hâli sıkılığını ya da filtreleri gevşetebilirsin.';
+    const canFill = !(Number(applied.discoveryRatio) > 0);
+    warn.innerHTML = `${escapeHtml(got + why)}${
+      canFill
+        ? ' <button type="button" id="fillWithDiscoveryBtn" class="btn btn-secondary btn-sm">Yeni parçalarla tamamla</button>'
+        : ' Kütüphane dışından da yeterince uygun parça bulunamadı.'
+    }`;
     warn.classList.remove('hidden');
+    $('fillWithDiscoveryBtn')?.addEventListener('click', () => {
+      state.config.discoveryRatio = Math.max(state.config.discoveryRatio || 0, 0.3);
+      updateDiscoveryLabel();
+      runGenerate().then(() => {
+        const added = (state.generated?.tracks || []).filter((t) => t.isDiscovery).length;
+        showToast(added ? `${added} yeni parça eklendi.` : 'Uygun yeni parça bulunamadı.');
+      });
+    });
   } else {
     warn.classList.add('hidden');
   }
