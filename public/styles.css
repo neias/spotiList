@@ -145,7 +145,8 @@ body {
 
 @media (max-width: 1080px) {
   .studio-layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr cannot shrink below its widest select's option text */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -254,6 +255,8 @@ textarea {
   padding: 8px 10px;
   font-size: 0.88rem;
   font-family: inherit;
+  min-width: 0;
+  max-width: 100%;
 }
 
 input:focus,
@@ -483,7 +486,7 @@ textarea:focus {
 
 .two-col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -826,7 +829,7 @@ textarea:focus {
 
 @media (max-width: 960px) {
   .analytics-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .span-2 {
     grid-column: span 1;
@@ -893,7 +896,7 @@ textarea:focus {
 
 @media (max-width: 900px) {
   .library-toolbar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -905,7 +908,7 @@ textarea:focus {
 
 @media (max-width: 900px) {
   .connect-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1424,3 +1427,143 @@ textarea:focus {
 .feedback-admin select { width: auto; }
 .feedback-admin input { flex: 1; min-width: 160px; }
 .feedback-empty { padding: 18px; text-align: center; }
+
+/* Modal must stay usable when it is taller than a phone screen */
+.modal { padding: 12px; }
+.modal-card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+
+/* ---------- Mobile (phones) ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+@media (max-width: 720px) {
+  .app-shell { padding: 10px 10px calc(28px + env(safe-area-inset-bottom)); }
+
+  /* Topbar: brand + account on the first row, tabs as a swipeable strip below.
+     Not sticky: three rows would eat a large part of a phone screen. */
+  .topbar { position: static; padding: 10px 12px; gap: 10px; margin-bottom: 12px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-sub { display: none; }
+  .topbar-meta { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .nav-tabs {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab { flex: 0 0 auto; white-space: nowrap; padding: 9px 12px; }
+
+  .card { padding: 14px; }
+  .studio-layout, .control-rail, .studio-canvas { gap: 12px; }
+
+  /* iOS zooms into any focused field under 16px */
+  input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea { font-size: 16px; }
+
+  /* Scenario presets: one horizontal swipe row instead of a long vertical list */
+  .scenario-bar { padding: 12px; margin-bottom: 12px; }
+  .scenario-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(190px, 72%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 4px;
+  }
+  .scenario-btn { scroll-snap-align: start; }
+
+  .playlist-name-input { flex-basis: 100%; }
+  .action-buttons { width: 100%; }
+  .action-buttons > .btn { flex: 1 1 auto; }
+  .export-group { width: 100%; }
+  .export-group .btn { flex: 1; }
+
+  .kpi-grid { gap: 8px; }
+  .kpi { padding: 9px 10px; }
+  .kpi-value { font-size: 1.05rem; }
+
+  .chart-legend { flex-wrap: wrap; gap: 8px; }
+  .tracks-head, .feedback-list-head { flex-wrap: wrap; gap: 8px; }
+  .deck-controls { flex-wrap: wrap; }
+
+  /* Charts: keep aspect ratio instead of a fixed pixel height. The curve and the
+     2D map have small labels, so they keep a readable width and scroll sideways. */
+  .svg-host, .svg-host.tall { min-height: 0; }
+  .svg-host svg { display: block; height: auto; }
+  #playlistCurveChart, #quadrantChart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #playlistCurveChart svg { min-width: 560px; }
+  #quadrantChart svg { min-width: 680px; }
+  .quadrant-tooltip { width: 100%; }
+
+  /* Tables become one card per track */
+  .track-table thead { display: none; }
+  .track-table, .track-table tbody { display: block; }
+  .track-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .track-table td {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    border: 0;
+    min-width: 0;
+  }
+  .track-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .track-table tr:hover td { background: transparent; }
+  .track-table td.cell-num { grid-column: 1; align-items: flex-start; padding-top: 2px; }
+  .track-table td.cell-title { grid-column: 2; padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .track-table td.cell-title-wide { grid-column: 1 / -1; }
+  .track-table .src-badges { justify-content: flex-end; }
+  .track-table .score-mini { width: 140px; }
+  .track-table td.cell-actions { padding-top: 8px; }
+  .slot-actions { width: 100%; flex-wrap: wrap; gap: 6px; }
+  .slot-actions .icon-btn { flex: 1 1 0; }
+  .track-table td.cell-actions > .icon-btn { width: 100%; }
+
+  .saved-grid { grid-template-columns: 1fr; }
+  .compact-row { gap: 10px; }
+
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+
+  .auth-card { padding: 22px 18px 20px; }
+}
+
+@media (max-width: 420px) {
+  .two-col { grid-template-columns: 1fr; gap: 0; }
+  .tap-row { grid-template-columns: 1fr; }
+}
+
+/* Touch screens: fingers need bigger targets than a mouse pointer */
+@media (pointer: coarse) {
+  .icon-btn { min-width: 38px; min-height: 38px; font-size: 0.9rem; }
+  .btn-sm { min-height: 38px; }
+  .chip { padding: 7px 12px; }
+  .genre-chip { padding: 8px 12px; }
+  .segmented button { min-height: 38px; }
+  .nav-tab { min-height: 40px; }
+  .scenario-del { width: 30px; height: 30px; top: 4px; right: 4px; }
+  .scenario-btn { padding-right: 36px; }
+  .toggle-row { min-height: 32px; }
+  .toggle-row input { width: 18px; height: 18px; }
+}

@@ -739,14 +739,14 @@ function renderGeneratedPlaylist() {
     const hasNext = idx < gen.tracks.length - 1;
 
     tr.innerHTML = `
-      <td><strong>${idx + 1}</strong></td>
-      <td>
+      <td class="cell-num"><strong>${idx + 1}</strong></td>
+      <td class="cell-title">
         <div class="track-main">
           <span class="track-title">${escapeHtml(t.name)}</span>
           <span class="track-artist">${escapeHtml((t.artists || []).join(', '))}${t.albumName ? ` • ${escapeHtml(t.albumName)}` : ''}</span>
         </div>
       </td>
-      <td>
+      <td data-label="Kaynak">
         <div class="src-badges">
           ${t.isDiscovery ? `<span class="badge badge-discovery">✨ Keşif</span><button class="icon-btn" data-add-disc="${idx}" title="Kütüphaneye ekle">+Ekle</button>` : ''}
           ${t.isLiked ? '<span class="badge badge-liked">♥ Sevilen</span>' : ''}
@@ -754,19 +754,19 @@ function renderGeneratedPlaylist() {
           ${!t.isDiscovery && (t.playCount > 0 || t.topRank) ? `<span class="badge badge-top">🔥 ${t.topRank ? `#${t.topRank}` : `${t.playCount}x`}</span>` : ''}
         </div>
       </td>
-      <td>
+      <td data-label="Tempo">
         <div class="bpm-cell">
           <span class="bpm-pill">${t.effectiveBpm ?? t.bpm} BPM${t.harmonicMatched ? ` (${t.harmonicRatio}x)` : ''}</span>
           <span class="delta-pill">${deltaText}</span>
         </div>
       </td>
-      <td>
+      <td data-label="Ton">
         <span class="camelot-pill ${isClash ? 'clash' : ''}" title="Geçiş: ${t.harmonicTransition || 'start'}">${t.camelotCode || '—'} ${t.keyLabel && t.keyLabel !== '—' ? `• ${t.keyLabel}` : ''}</span>
       </td>
-      <td>
+      <td data-label="Ruh hali">
         <span class="badge" style="border-color:${mColor}; color:${mColor}">${mText}</span>
       </td>
-      <td>
+      <td data-label="Skor">
         <div class="score-mini">
           <span>T:${wT} • R:${wM} • K:${wA}</span>
           <div class="score-track">
@@ -776,7 +776,7 @@ function renderGeneratedPlaylist() {
           </div>
         </div>
       </td>
-      <td>
+      <td class="cell-actions">
         <div class="slot-actions">
           <button class="icon-btn" data-preview="${idx}" title="Ön Dinle (Gerçek Müzik)">▶</button>
           ${hasNext ? `<button class="icon-btn" data-crossfade="${idx}" title="Sonrakiyle Crossfade Geçişini Test Et">⇄</button>` : ''}
@@ -1072,10 +1072,13 @@ function renderQuadrantChart() {
     </svg>
   `;
 
+  // Touch screens never fire mouseenter, so a tap (click) shows the same detail.
   host.querySelectorAll('circle[data-tip]').forEach((circle) => {
-    circle.addEventListener('mouseenter', () => {
+    const show = () => {
       $('quadrantTooltip').textContent = circle.getAttribute('data-tip');
-    });
+    };
+    circle.addEventListener('mouseenter', show);
+    circle.addEventListener('click', show);
   });
 }
 
@@ -1134,25 +1137,25 @@ function renderLibraryTable() {
       const pm = sp?.primaryMood || 'groove';
       return `
       <tr>
-        <td>
+        <td class="cell-title cell-title-wide">
           <div class="track-main">
             <span class="track-title">${escapeHtml(t.name)}</span>
             <span class="track-artist">${escapeHtml((t.artists || []).join(', '))}</span>
           </div>
         </td>
-        <td>${escapeHtml(t.albumName || '—')}</td>
-        <td>
+        <td data-label="Albüm">${escapeHtml(t.albumName || '—')}</td>
+        <td data-label="Kaynak">
           <div class="src-badges">
             ${t.isLiked ? '<span class="badge badge-liked">♥</span>' : ''}
             ${t.fromAlbum ? '<span class="badge badge-album">💿</span>' : ''}
             ${t.playCount > 0 ? `<span class="badge badge-top">🔥 ${t.playCount}</span>` : ''}
           </div>
         </td>
-        <td><span class="bpm-pill">${Math.round(t.bpm * 10) / 10}</span></td>
-        <td><span class="badge" style="color:${moodColor(pm)}">${moodLabel(pm)}</span></td>
-        <td>${Math.round((t.valence ?? 0.5) * 100)}% / ${Math.round((t.energy ?? 0.5) * 100)}%</td>
-        <td><span class="badge">${t.manualOverride ? 'Manuel' : t.featureSource}</span></td>
-        <td><button class="icon-btn" data-edit-track="${escapeHtml(t.id)}">BPM Düzenle</button></td>
+        <td data-label="BPM"><span class="bpm-pill">${Math.round(t.bpm * 10) / 10}</span></td>
+        <td data-label="Ruh hali"><span class="badge" style="color:${moodColor(pm)}">${moodLabel(pm)}</span></td>
+        <td data-label="Valence / Enerji">${Math.round((t.valence ?? 0.5) * 100)}% / ${Math.round((t.energy ?? 0.5) * 100)}%</td>
+        <td data-label="Veri kaynağı"><span class="badge">${t.manualOverride ? 'Manuel' : t.featureSource}</span></td>
+        <td class="cell-actions"><button class="icon-btn" data-edit-track="${escapeHtml(t.id)}">BPM Düzenle</button></td>
       </tr>`;
     })
     .join('');
@@ -1575,7 +1578,11 @@ function bindEvents() {
 
   $('generateBtn').addEventListener('click', () => {
     state.config.varietySeed = (state.config.varietySeed || 0) + 1;
-    runGenerate({ excludeCurrent: true });
+    // In the single-column layout the result sits below all the controls; bring it into view.
+    const singleColumn = window.matchMedia('(max-width: 1080px)').matches;
+    Promise.resolve(runGenerate({ excludeCurrent: true })).then(() => {
+      if (singleColumn) document.querySelector('.studio-canvas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   $('shuffleFreshBtn').addEventListener('click', () => {
