@@ -23,7 +23,6 @@ const I18N = {
     tolStrict: '±3 Sıkı',
     tolBalanced: '±6 Dengeli',
     tolWide: '±12 Esnek',
-    tempoWeightLabel: 'Tempo Öncelik Ağırlığı',
     harmonicTempoLabel: 'Yarı/Çift Tempo Eşleşmesine İzin Ver (70 ↔ 140 BPM)',
     camelotLabel: 'Camelot ton geçişleri (DJ miksi için)',
     advancedTitle: 'Gelişmiş ayarlar',
@@ -81,7 +80,6 @@ const I18N = {
     tolStrict: '±3 Strict',
     tolBalanced: '±6 Balanced',
     tolWide: '±12 Flexible',
-    tempoWeightLabel: 'Tempo Priority Weight',
     harmonicTempoLabel: 'Allow Half/Double-Time Tempo (70 ↔ 140 BPM)',
     camelotLabel: 'Camelot key transitions (for DJ mixing)',
     advancedTitle: 'Advanced settings',
@@ -141,7 +139,6 @@ const state = {
     minBpm: 95,
     maxBpm: 135,
     toleranceBpm: 6,
-    tempoWeight: 0.65,
     allowHarmonicTempo: false,
     preferHarmonicKeys: false,
     discoveryRatio: 0,
@@ -519,7 +516,6 @@ function syncControlsFromConfig() {
   $('maxBpm').value = c.maxBpm;
   $('maxBpmVal').textContent = c.maxBpm;
   document.querySelectorAll('.chip[data-bpm]').forEach((ch) => ch.classList.toggle('active', Number(ch.dataset.bpm) === c.targetBpm));
-  $('tempoWeight').value = Math.round(c.tempoWeight * 100);
   $('preferHarmonicKeys').checked = Boolean(c.preferHarmonicKeys);
   $('allowHarmonicTempo').checked = Boolean(c.allowHarmonicTempo);
   $('toleranceGroup').querySelectorAll('button').forEach((b) => b.classList.toggle('active', Number(b.dataset.tol) === c.toleranceBpm));
@@ -537,7 +533,6 @@ function syncControlsFromConfig() {
   );
   $('onlyMeasuredFeatures').checked = Boolean(c.onlyMeasuredFeatures);
 
-  updatePriorityBar();
   renderCurveSelector();
   renderMoodGrid();
   renderSeedPicked();
@@ -673,19 +668,6 @@ function renderMoodGrid() {
   libMoodFilter.value = currentLibMood;
 }
 
-function updatePriorityBar() {
-  const tw = Math.round(state.config.tempoWeight * 100);
-  const remain = 100 - tw;
-  const mw = Math.round(remain * 0.72);
-  const aw = remain - mw;
-  $('tempoWeightVal').textContent = tw;
-  $('priorityBar').innerHTML = `
-    <span class="pb-tempo" style="width:${tw}%">Tempo ${tw}%</span>
-    <span class="pb-mood" style="width:${mw}%">${state.lang === 'tr' ? 'Ruh Hali' : 'Mood'} ${mw}%</span>
-    <span class="pb-aff" style="width:${aw}%">${aw}%</span>
-  `;
-}
-
 function updateLibraryBadge() {
   const count = state.tracks.length;
   const emptyBanner = $('emptyLibraryBanner');
@@ -708,11 +690,6 @@ function updateLibraryBadge() {
 
 function buildGeneratePayload() {
   const c = state.config;
-  const tw = c.tempoWeight;
-  const remain = 1 - tw;
-  const mw = Math.round(remain * 0.72 * 100) / 100;
-  const aw = Math.max(0.02, Math.round((remain - mw) * 100) / 100);
-
   return {
     priority: c.priority,
     seedTrackId: c.seedTrackId,
@@ -722,9 +699,6 @@ function buildGeneratePayload() {
     minBpm: c.tempoCurve === 'steady' ? c.targetBpm - c.toleranceBpm : c.minBpm,
     maxBpm: c.tempoCurve === 'steady' ? c.targetBpm + c.toleranceBpm : c.maxBpm,
     toleranceBpm: c.toleranceBpm,
-    tempoWeight: tw,
-    moodWeight: mw,
-    affinityWeight: aw,
     allowHarmonicTempo: c.allowHarmonicTempo,
     preferHarmonicKeys: c.preferHarmonicKeys,
     discoveryRatio: c.discoveryRatio,
@@ -1527,12 +1501,6 @@ function bindEvents() {
       runGenerate();
     });
   });
-
-  $('tempoWeight').addEventListener('input', (e) => {
-    state.config.tempoWeight = Number(e.target.value) / 100;
-    updatePriorityBar();
-  });
-  $('tempoWeight').addEventListener('change', runGenerate);
 
   $('allowHarmonicTempo').addEventListener('change', (e) => {
     state.config.allowHarmonicTempo = e.target.checked;

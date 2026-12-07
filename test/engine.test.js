@@ -19,7 +19,7 @@ test('Mood scoring ranks euphoric tracks higher for euphoric profile than melanc
   assert.equal(classifyTrackMood(happy).primaryMood, 'euphoric');
 });
 
-test('Tempo priority mode keeps tempo first even when caller passes a low tempoWeight', () => {
+test('Tempo priority mode: BPM gate is hard, mood leads inside it, caller weights are ignored', () => {
   const tracks = [
     { id: 't1', name: 'Wrong Tempo Perfect Mood', artists: ['A'], bpm: 78, valence: 0.9, energy: 0.85, danceability: 0.85, acousticness: 0.05, isLiked: true, playCount: 200 },
     { id: 't2', name: 'Exact Tempo Good Mood', artists: ['B'], bpm: 124, valence: 0.75, energy: 0.78, danceability: 0.82, acousticness: 0.05, isLiked: true, playCount: 80 },
@@ -32,14 +32,13 @@ test('Tempo priority mode keeps tempo first even when caller passes a low tempoW
     targetBpm: 124,
     toleranceBpm: 4,
     tempoCurve: 'steady',
-    tempoWeight: 0.2, // Should be clamped to >= 0.50!
-    moodWeight: 0.7,
+    tempoWeight: 0.9, // Stale client weight: must be ignored
+    moodWeight: 0.05,
     moodIds: ['euphoric'],
     trackCount: 4,
   });
 
-  assert.ok(result.weights.tempoWeight >= 0.50);
-  assert.ok(result.weights.tempoWeight > result.weights.moodWeight);
+  assert.ok(result.weights.moodWeight > result.weights.tempoWeight);
   assert.ok(!result.tracks.some((t) => t.id === 't1'), '78 BPM track must be excluded by strict 124±4 BPM gate');
   assert.equal(result.tracks.length, 3);
 });
@@ -62,6 +61,25 @@ test('Mood acts as tie-breaker and second rule inside the same BPM corridor', ()
   });
 
   assert.equal(result.tracks[0].id, 'happy_122');
+});
+
+test('Inside the BPM gate a dark track a few BPM off beats a soft track dead on target (regression)', () => {
+  // Reported case: "Dark & Intense" at 140 BPM opened with soft Turkish folk measured at ~140.
+  const tracks = [
+    { id: 'soft_140', name: 'Soft 140', artists: ['A'], bpm: 140, valence: 0.55, energy: 0.5, danceability: 0.5, acousticness: 0.45, isLiked: true, playCount: 100 },
+    { id: 'dark_134', name: 'Dark 134', artists: ['B'], bpm: 134, valence: 0.24, energy: 0.9, danceability: 0.55, acousticness: 0.05, isLiked: true, playCount: 100 },
+  ];
+
+  const result = generatePlaylist(tracks, {
+    priority: 'tempo',
+    targetBpm: 140,
+    toleranceBpm: 12,
+    tempoCurve: 'steady',
+    moodIds: ['intense'],
+    trackCount: 2,
+  });
+
+  assert.equal(result.tracks[0].id, 'dark_134');
 });
 
 test('Harmonic half/double-time matching resolves 70 BPM to 140 BPM only when enabled', () => {

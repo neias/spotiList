@@ -358,38 +358,6 @@ textarea:focus {
   color: var(--text);
 }
 
-.priority-bar {
-  display: flex;
-  height: 20px;
-  border-radius: 7px;
-  overflow: hidden;
-  margin-top: 6px;
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
-.priority-bar span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.pb-tempo {
-  background: #16a34a;
-  color: #041309;
-}
-
-.pb-mood {
-  background: #0284c7;
-  color: #f0f9ff;
-}
-
-.pb-aff {
-  background: #d97706;
-  color: #fffbeb;
-}
 
 .toggle-row {
   display: flex;

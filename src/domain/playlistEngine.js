@@ -157,21 +157,12 @@ export function computeTrackAffinity(
   };
 }
 
-function normalizeWeights(tempoWeight = 0.65, moodWeight = 0.25, affinityWeight = 0.10) {
-  // Enforce the core rule: Tempo must stay primary (>= 0.50 and strictly > moodWeight).
-  const t = Math.max(0.50, Math.min(0.88, Number(tempoWeight) || 0.65));
-  const rawM = Math.max(0.05, Number(moodWeight) || 0.25);
-  const rawA = Math.max(0.02, Number(affinityWeight) || 0.10);
-  const remaining = 1 - t;
-  const subSum = rawM + rawA;
-  let m = (rawM / subSum) * remaining;
-  let a = (rawA / subSum) * remaining;
-  if (m >= t) {
-    m = t - 0.05;
-    a = Math.max(0.01, 1 - t - m);
-  }
-  return { tempoWeight: t, moodWeight: m, affinityWeight: a };
-}
+// Tempo mode: the BPM gate already guarantees tempo, so inside it the chosen mood leads and
+// tempo only keeps each slot on the curve. A user-set tempo weight used to let a dead-on BPM
+// outrank the chosen mood (a 50% mood match beat darker tracks a few BPM off).
+const TEMPO_GATED_WEIGHTS = { tempoWeight: 0.35, moodWeight: 0.45, affinityWeight: 0.2 };
+// API callers that turn the gate off: no hard BPM filter, so tempo has to lead the score.
+const TEMPO_UNGATED_WEIGHTS = { tempoWeight: 0.6, moodWeight: 0.28, affinityWeight: 0.12 };
 
 function passesSourceFilter(track, sourceFilter) {
   if (track.isDiscovery) return true;
@@ -282,9 +273,11 @@ export function generatePlaylist(tracks, rawOptions = {}) {
   const artistLanguageHints = buildArtistLanguageHints(tracks);
   const artistGenreHints = buildArtistGenreHints(tracks);
 
-  const weights = tempoMode
-    ? normalizeWeights(rawOptions.tempoWeight, rawOptions.moodWeight, rawOptions.affinityWeight)
-    : { ...MOOD_MODE_WEIGHTS };
+  const weights = !tempoMode
+    ? { ...MOOD_MODE_WEIGHTS }
+    : enforceTempoGate
+      ? { ...TEMPO_GATED_WEIGHTS }
+      : { ...TEMPO_UNGATED_WEIGHTS };
 
   const maxPlayCount = tracks.reduce((max, t) => Math.max(max, Number(t.playCount) || 0), 0);
   // Mood mode has no tempo targets; each slot just follows the previous track smoothly.
