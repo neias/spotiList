@@ -1760,7 +1760,12 @@ function bindEvents() {
           tracks: state.generated.tracks,
         }),
       });
-      showToast('Spotify hesabınıza aktarıldı!');
+      const missing = Array.isArray(res.missing) ? res.missing : [];
+      showToast(
+        missing.length
+          ? `Spotify'a ${res.addedCount} parça aktarıldı; ${missing.length} parça Spotify'da bulunamadı: ${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '…' : ''}`
+          : `Spotify hesabınıza aktarıldı (${res.addedCount ?? state.generated.tracks.length} parça)!`
+      );
       if (res.spotifyUrl) window.open(res.spotifyUrl, '_blank');
     } catch (err) {
       showToast(err.message);

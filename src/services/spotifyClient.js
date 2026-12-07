@@ -261,15 +261,65 @@ export async function syncSpotifyUserLibrary(accessToken, { maxPages = 4, fetchI
   return { tracks, albums };
 }
 
+const SPOTIFY_TRACK_URI = /^spotify:track:[A-Za-z0-9]{22}$/;
+
+/**
+ * Turns generated tracks into real Spotify URIs. Curated discovery tracks carry ids like
+ * `disc_24`; one such URI makes Spotify reject the whole add request, which used to leave
+ * an empty playlist behind. Those are looked up by title + artist instead.
+ */
+async function resolveTrackUris(accessToken, tracks, fetchImpl) {
+  const uris = [];
+  const missing = [];
+  for (const t of tracks) {
+    const uri = typeof t === 'string' ? t : t?.uri;
+    if (typeof uri === 'string' && SPOTIFY_TRACK_URI.test(uri)) {
+      uris.push(uri);
+      continue;
+    }
+    const name = typeof t === 'object' ? String(t?.name || '').trim() : '';
+    const artist = typeof t === 'object' ? String(t?.artists?.[0] || '').trim() : '';
+    let found = null;
+    if (name) {
+      const q = artist ? `track:${name} artist:${artist}` : `track:${name}`;
+      try {
+        const res = await spotifyFetchJson(
+          `/search?type=track&limit=1&q=${encodeURIComponent(q)}`,
+          accessToken,
+          {},
+          fetchImpl
+        );
+        const hit = res?.tracks?.items?.[0]?.uri;
+        if (typeof hit === 'string' && SPOTIFY_TRACK_URI.test(hit)) found = hit;
+      } catch {
+        // Search failure only drops this one track
+      }
+    }
+    if (found) uris.push(found);
+    else missing.push(artist ? `${artist} – ${name}` : name || String(uri || '?'));
+  }
+  return { uris, missing };
+}
+
 /**
  * Creates a playlist in the user's Spotify account using current 2026 endpoints:
  * POST /v1/me/playlists followed by adding track URIs.
+ * `tracks` are generated track objects (uri, name, artists); `trackUris` is kept for plain URI lists.
  */
 export async function createSpotifyPlaylist(
   accessToken,
-  { name, description = '', isPublic = false, trackUris = [] },
+  { name, description = '', isPublic = false, tracks = null, trackUris = [] },
   fetchImpl = fetch
 ) {
+  const { uris: validUris, missing } = await resolveTrackUris(
+    accessToken,
+    Array.isArray(tracks) ? tracks : trackUris,
+    fetchImpl
+  );
+  if (validUris.length === 0) {
+    throw new Error('Listedeki parçaların hiçbiri Spotify\'da bulunamadı; liste oluşturulmadı.');
+  }
+
   const created = await spotifyFetchJson(
     '/me/playlists',
     accessToken,
@@ -284,34 +334,25 @@ export async function createSpotifyPlaylist(
     fetchImpl
   );
 
-  const validUris = trackUris.filter((u) => typeof u === 'string' && u.startsWith('spotify:track:'));
   for (let i = 0; i < validUris.length; i += 100) {
     const chunk = validUris.slice(i, i + 100);
+    const addOptions = { method: 'POST', body: JSON.stringify({ uris: chunk }) };
     try {
-      await spotifyFetchJson(
-        `/playlists/${created.id}/items`,
-        accessToken,
-        {
-          method: 'POST',
-          body: JSON.stringify({ uris: chunk }),
-        },
-        fetchImpl
-      );
-    } catch {
-      await spotifyFetchJson(
-        `/playlists/${created.id}/tracks`,
-        accessToken,
-        {
-          method: 'POST',
-          body: JSON.stringify({ uris: chunk }),
-        },
-        fetchImpl
-      );
+      await spotifyFetchJson(`/playlists/${created.id}/items`, accessToken, addOptions, fetchImpl);
+    } catch (itemsErr) {
+      try {
+        await spotifyFetchJson(`/playlists/${created.id}/tracks`, accessToken, addOptions, fetchImpl);
+      } catch {
+        // Report the current endpoint's error: the legacy one only says it is gone.
+        throw new Error(`Spotify listesi oluştu ama parçalar eklenemedi: ${itemsErr.message}`);
+      }
     }
   }
 
   return {
     spotifyPlaylistId: created.id,
     spotifyUrl: created.external_urls?.spotify || `https://open.spotify.com/playlist/${created.id}`,
+    addedCount: validUris.length,
+    missing,
   };
 }

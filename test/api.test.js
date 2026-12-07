@@ -189,6 +189,7 @@ test('REST API generates, saves, exports CSV/M3U8, updates manual BPM, serves UI
 });
 
 test('Spotify PKCE config, login URL, sync, and POST /me/playlists push work end-to-end with mock Spotify API', async () => {
+  const addedUris = [];
   const mockSpotifyFetch = async (url, opts = {}) => {
     const u = String(url);
     if (u.includes('accounts.spotify.com/api/token')) {
@@ -277,7 +278,18 @@ test('Spotify PKCE config, login URL, sync, and POST /me/playlists push work end
       );
     }
     if (u.includes('/v1/playlists/sp_pl_99/items') && opts.method === 'POST') {
+      const uris = JSON.parse(opts.body).uris;
+      addedUris.push(...uris);
+      // Spotify rejects the whole request when any URI is not a real track id
+      if (uris.some((x) => !/^spotify:track:[A-Za-z0-9]{22}$/.test(x))) {
+        return new Response(JSON.stringify({ error: { status: 400, message: 'Invalid base62 id' } }), { status: 400 });
+      }
       return new Response(JSON.stringify({ snapshot_id: 'snap1' }), { status: 201 });
+    }
+    if (u.includes('/v1/search?')) {
+      const q = new URL(u).searchParams.get('q');
+      const items = q.includes('Karanlıkta') ? [{ uri: 'spotify:track:6666666666666666666666' }] : [];
+      return new Response(JSON.stringify({ tracks: { items } }), { status: 200 });
     }
     if (u.includes('api.reccobeats.com/v1/audio-features')) {
       return new Response(
@@ -324,10 +336,21 @@ test('Spotify PKCE config, login URL, sync, and POST /me/playlists push work end
     const pushRes = (
       await callApi('POST', '/api/playlists/push-spotify', {
         name: '115 BPM Darkwave',
-        tracks: syncRes.tracks,
+        tracks: [
+          ...syncRes.tracks,
+          // Curated discovery tracks have no Spotify id: resolved by search or reported missing
+          { id: 'disc_24', uri: 'spotify:track:disc_24', name: 'Karanlıkta', artists: ['Şebnem Ferah'] },
+          { id: 'disc_99', uri: 'spotify:track:disc_99', name: 'Yok Böyle Şarkı', artists: ['Kimse'] },
+        ],
       })
     ).json();
     assert.equal(pushRes.spotifyPlaylistId, 'sp_pl_99');
+    assert.deepEqual(addedUris, [
+      'spotify:track:5555555555555555555555',
+      'spotify:track:6666666666666666666666',
+    ]);
+    assert.equal(pushRes.addedCount, 2);
+    assert.deepEqual(pushRes.missing, ['Kimse – Yok Böyle Şarkı']);
   } finally {
     store.close();
   }
